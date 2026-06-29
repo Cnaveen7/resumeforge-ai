@@ -1,0 +1,45 @@
+# Python virtual environments
+venv/
+.venv/
+backend/venv/
+
+# Node
+node_modules/
+frontend/node_modules/
+
+# Python cache
+__pycache__/
+backend/**/__pycache__/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Frontend build
+frontend/dist/
+frontend/build/
+
+# Environment
+.env
+.env.*
+!.env.example
+
+# Uploads
+uploads/
+
+# Browser sessions
+browser_sessions/
+
+# Generated assets
+exports/
+generated/
+
+# Vector DB
+qdrant_storage/
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
