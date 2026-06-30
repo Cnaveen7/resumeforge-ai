@@ -421,3 +421,21 @@ Output:
 * Export Package
 
 in less than 10 minutes.
+
+---
+
+## PRP2 User Flow
+
+Resume Upload
+        ↓
+Resume Analysis
+        ↓
+Paste Job URL / Job Description
+        ↓
+Job Analysis
+        ↓
+Resume Matching
+        ↓
+Skill Gap Analysis
+        ↓
+Recommendations

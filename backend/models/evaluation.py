@@ -10,4 +10,5 @@ class Evaluation(Base):
     metric_name = Column(String, nullable=False, index=True)
     metric_score = Column(Float, nullable=False)
     metric_details = Column(JSON, nullable=True)
+    version = Column(String, default="1.0.0", nullable=False)
     created_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)

@@ -223,8 +223,8 @@ QDRANT_PORT=6333
 
 GEMINI_API_KEY=your_api_key
 
-PRIMARY_MODEL=gemini-2.5-flash
-SECONDARY_MODEL=gemini-2.5-flash-lite
+PRIMARY_MODEL=gemini-3.5-flash
+SECONDARY_MODEL=gemini-2.5-flash
 FALLBACK_MODEL=gemini-2.5-flash-lite
 
 EMBEDDING_MODEL=text-embedding-004

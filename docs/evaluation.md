@@ -680,3 +680,15 @@ Never ask:
 Always ask:
 
 "Did the AI generate something correct, useful, and measurable?"
+
+---
+
+## Job Intelligence Evaluation
+
+Metrics:
+
+- Job Parsing Accuracy
+- Match Score Confidence
+- Skill Gap Accuracy
+- Recommendation Quality
+- Processing Latency

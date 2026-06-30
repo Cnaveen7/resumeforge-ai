@@ -144,14 +144,15 @@ class ResumeService:
 
         start_time = time.time()
         try:
-            profile, usage_metadata = await self.agent.extract_profile(raw_text)
+            profile, usage_metadata, model_used = await self.agent.extract_profile(raw_text)
             execution_time_ms = int((time.time() - start_time) * 1000)
             
             # Update AgentRun details on success
             run_record.status = "completed"
             run_record.output_data = {
                 "profile": profile.model_dump(),
-                "usage_metadata": usage_metadata
+                "usage_metadata": usage_metadata,
+                "model_used": model_used
             }
             run_record.execution_time_ms = execution_time_ms
             db.commit()

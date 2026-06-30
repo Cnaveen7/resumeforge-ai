@@ -173,3 +173,20 @@ A successful workflow should:
 * Produce a preparation plan.
 * Allow human review.
 * Export the final application package.
+
+---
+
+## Phase 2 — Job Intelligence Engine
+
+### Objective
+
+Analyze job descriptions and compare them against the candidate's resume profile.
+
+### Features
+
+- Job URL ingestion
+- Job description parsing
+- Resume-job matching
+- Skill gap analysis
+- Match score calculation
+- Recommendation generation

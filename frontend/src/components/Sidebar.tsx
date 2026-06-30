@@ -17,7 +17,7 @@ export default function Sidebar() {
   const menuItems = [
     { name: "Dashboard", path: "/", icon: LayoutDashboard, enabled: true },
     { name: "Resume Workspace", path: "/resumes", icon: FileText, enabled: true },
-    { name: "Job Analysis", path: "#", icon: Search, enabled: false },
+    { name: "Job Intelligence", path: "/jobs", icon: Search, enabled: true },
     { name: "Match Score", path: "#", icon: TrendingUp, enabled: false },
     { name: "Interview Prep", path: "#", icon: Briefcase, enabled: false },
   ];

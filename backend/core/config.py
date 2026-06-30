@@ -6,8 +6,8 @@ class Settings(BaseSettings):
     QDRANT_HOST: str = "localhost"
     QDRANT_PORT: int = 6333
     GEMINI_API_KEY: str = ""
-    PRIMARY_MODEL: str = "gemini-2.5-flash"
-    SECONDARY_MODEL: str = "gemini-2.5-flash-lite"
+    PRIMARY_MODEL: str = "gemini-3.5-flash"
+    SECONDARY_MODEL: str = "gemini-2.5-flash"
     FALLBACK_MODEL: str = "gemini-2.5-flash-lite"
     EMBEDDING_MODEL: str = "text-embedding-004"
     

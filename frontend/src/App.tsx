@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import Sidebar from "./components/Sidebar";
 import Dashboard from "./pages/Dashboard";
 import ResumePage from "./pages/ResumePage";
+import JobIntelligence from "./pages/JobIntelligence";
 
 // Initialize Query Client
 const queryClient = new QueryClient();
@@ -21,6 +22,7 @@ export default function App() {
             <Routes>
               <Route path="/" element={<Dashboard />} />
               <Route path="/resumes" element={<ResumePage />} />
+              <Route path="/jobs" element={<JobIntelligence />} />
             </Routes>
           </main>
         </div>
