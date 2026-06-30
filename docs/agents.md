@@ -601,3 +601,18 @@ Interview Preparation
 Human Approval
 ↓
 Export Package
+
+---
+
+## JobAnalysisAgent
+
+### Responsibilities
+
+- Parse job descriptions
+- Extract skills
+- Extract experience requirements
+- Extract technologies
+- Compare against resume
+- Calculate match score
+- Find skill gaps
+- Generate recommendations

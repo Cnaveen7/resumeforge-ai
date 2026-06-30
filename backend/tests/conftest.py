@@ -79,15 +79,14 @@ def mock_gemini_and_qdrant(monkeypatch):
 
     # Mock PDF and DOCX text extraction functions on the singleton resume_service
     from backend.services.resume_service import resume_service
+    resume_service.qdrant_client = mock_qdrant
     monkeypatch.setattr(resume_service, "_extract_text_from_pdf", lambda file_path: "mock extracted text from pdf")
     monkeypatch.setattr(resume_service, "_extract_text_from_docx", lambda file_path: "mock extracted text from docx")
 
-    # 2. Mock GenAI client for ResumeAgent and Embeddings
+    # 2. Mock GenAI client for ResumeAgent, JobAnalysisAgent, and Embeddings
     mock_genai_client = MagicMock()
     
-    # Mock text generation (Gemini response)
-    mock_response = MagicMock()
-    mock_response.text = """
+    resume_profile_text = """
     {
       "name": "John Doe",
       "email": "johndoe@example.com",
@@ -135,9 +134,46 @@ def mock_gemini_and_qdrant(monkeypatch):
     mock_usage.prompt_token_count = 120
     mock_usage.candidates_token_count = 80
     mock_usage.total_token_count = 200
-    mock_response.usage_metadata = mock_usage
-    
-    mock_genai_client.models.generate_content.return_value = mock_response
+
+    def mock_generate_content(model, contents, config=None, **kwargs):
+        resp = MagicMock()
+        resp.usage_metadata = mock_usage
+        
+        schema_class = getattr(config, "response_schema", None) if config else None
+        schema_name = getattr(schema_class, "__name__", "") if schema_class else ""
+        
+        if "JobAnalysisResultSchema" in schema_name or "Job" in schema_name:
+            resp.text = """
+            {
+              "job_details": {
+                "title": "Staff Software Engineer",
+                "company": "Google",
+                "location": "Mountain View, CA",
+                "required_skills": ["Python", "Go", "Distributed Systems"],
+                "preferred_skills": ["Kubernetes", "GCP"],
+                "experience_requirements": "5+ years",
+                "technologies": ["Python", "Go", "Docker"],
+                "domain_knowledge": ["Search", "Cloud Infrastructure"]
+              },
+              "match_analysis": {
+                "match_score": 85,
+                "matched_skills": ["Python"],
+                "missing_skills": ["Go", "Distributed Systems"],
+                "strengths": ["Strong Python experience", "Backend scaling design"],
+                "weaknesses": ["Lack of Go experience", "No Kubernetes experience listed"],
+                "recommendations": ["Add Go projects to resume", "Highlight GCP certifications"],
+                "explanation": "Candidate is strong in Python but lacks Go and distributed systems design."
+              }
+            }
+            """
+        elif config is None or schema_class is None:
+            resp.text = "Staff Software Engineer at Google. Requires Python, Go, and Distributed Systems. Location: Mountain View, CA."
+        else:
+            resp.text = resume_profile_text
+            
+        return resp
+
+    mock_genai_client.models.generate_content = mock_generate_content
 
     # Mock embeddings generation
     mock_embedding_obj = MagicMock()
@@ -149,6 +185,7 @@ def mock_gemini_and_qdrant(monkeypatch):
 
     monkeypatch.setattr("backend.agents.resume_agent.genai.Client", lambda *args, **kwargs: mock_genai_client)
     monkeypatch.setattr("backend.services.resume_service.genai.Client", lambda *args, **kwargs: mock_genai_client)
+    monkeypatch.setattr("backend.agents.job_analysis_agent.genai.Client", lambda *args, **kwargs: mock_genai_client)
     
     return {
         "qdrant": mock_qdrant,

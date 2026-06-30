@@ -664,3 +664,21 @@ Human Approval
 Export Package
 
 in a single, clean workspace.
+
+---
+
+## Job Intelligence Page
+
+### Inputs
+
+- Job URL
+- Job Description
+
+### Outputs
+
+- Match Score
+- Matched Skills
+- Missing Skills
+- Strengths
+- Weaknesses
+- Recommendations

@@ -126,7 +126,7 @@ class EvaluationService:
             skills = parsed.get("skills", [])
             primary_stack = parsed.get("primary_stack", [])
             if primary_stack and skills:
-                overlap = [s for s in primary_stack if any(s.lower() in skill.lower() or skill.lower() in s.lower() for skill in skills)]
+                overlap = [s for s in (primary_stack or []) if s and any(skill and (str(s).lower() in str(skill).lower() or str(skill).lower() in str(s).lower()) for skill in (skills or []))]
                 if not overlap:
                     accuracy_score -= 25.0
                     details_accuracy["stack_alignment"] = "Failed (Primary stack does not overlap with general skills list)"
@@ -205,5 +205,188 @@ class EvaluationService:
             }
 
             return results
+
+    async def evaluate_job_match(
+        self,
+        db: Session,
+        agent_run_id: str,
+        job_details: dict,
+        match_analysis: dict,
+        latency_ms: int
+    ) -> dict:
+        """
+        Runs automated evaluations for job parsing accuracy, skill gap accuracy,
+        match score confidence, recommendation quality, and latency.
+        Persists evaluations linked to the Job Match AgentRun.
+        """
+        results = {}
+
+        # 1. Job Parsing Accuracy (0-100)
+        # title, company, location, required_skills are evaluated
+        parsing_score = 0.0
+        details_parsing = {}
+        
+        title = job_details.get("title")
+        if title and str(title).lower() != "unknown":
+            parsing_score += 25.0
+            details_parsing["title_check"] = "Passed"
+        else:
+            details_parsing["title_check"] = "Failed (Missing or Unknown)"
+            
+        company = job_details.get("company")
+        if company and str(company).lower() != "unknown":
+            parsing_score += 25.0
+            details_parsing["company_check"] = "Passed"
+        else:
+            details_parsing["company_check"] = "Failed (Missing or Unknown)"
+            
+        location = job_details.get("location")
+        if location and str(location).lower() != "unknown":
+            parsing_score += 25.0
+            details_parsing["location_check"] = "Passed"
+        else:
+            details_parsing["location_check"] = "Failed (Missing or Unknown)"
+            
+        req_skills = job_details.get("required_skills", [])
+        if req_skills and len(req_skills) > 0:
+            parsing_score += 25.0
+            details_parsing["required_skills_check"] = f"Passed ({len(req_skills)} extracted)"
+        else:
+            details_parsing["required_skills_check"] = "Failed (Empty required skills)"
+
+        eval_parsing = Evaluation(
+            id=str(uuid.uuid4()),
+            agent_run_id=agent_run_id,
+            metric_name="job_parsing_accuracy",
+            metric_score=parsing_score,
+            metric_details=details_parsing,
+            version="1.0.0"
+        )
+        db.add(eval_parsing)
+        results["job_parsing_accuracy"] = {"score": parsing_score, "details": details_parsing}
+
+        # 2. Skill Gap Accuracy (0-100)
+        # Check matched_skills and missing_skills
+        gap_score = 0.0
+        details_gap = {}
+        matched_skills = match_analysis.get("matched_skills", [])
+        missing_skills = match_analysis.get("missing_skills", [])
+        
+        if matched_skills and len(matched_skills) > 0:
+            gap_score += 50.0
+            details_gap["matched_skills_check"] = f"Passed ({len(matched_skills)} matched)"
+        else:
+            details_gap["matched_skills_check"] = "Empty matched skills list"
+            
+        if missing_skills and len(missing_skills) > 0:
+            gap_score += 50.0
+            details_gap["missing_skills_check"] = f"Passed ({len(missing_skills)} missing)"
+        else:
+            details_gap["missing_skills_check"] = "Empty missing skills list"
+
+        eval_gap = Evaluation(
+            id=str(uuid.uuid4()),
+            agent_run_id=agent_run_id,
+            metric_name="skill_gap_accuracy",
+            metric_score=gap_score,
+            metric_details=details_gap,
+            version="1.0.0"
+        )
+        db.add(eval_gap)
+        results["skill_gap_accuracy"] = {"score": gap_score, "details": details_gap}
+
+        # 3. Match Score Confidence (0-100)
+        # Evaluate consistency of match score
+        confidence_score = 100.0
+        details_conf = {}
+        match_score = match_analysis.get("match_score", 0)
+        
+        if match_score < 0 or match_score > 100:
+            confidence_score = 0.0
+            details_conf["range_check"] = "Failed (Out of 0-100 bounds)"
+        else:
+            details_conf["range_check"] = "Passed"
+            
+            if match_score > 80 and not matched_skills:
+                confidence_score -= 50.0
+                details_conf["high_score_check"] = "Failed (High match score but no matched skills listed)"
+            else:
+                details_conf["high_score_check"] = "Passed"
+                
+            if match_score < 40 and not missing_skills:
+                confidence_score -= 50.0
+                details_conf["low_score_check"] = "Failed (Low match score but no missing skills listed)"
+            else:
+                details_conf["low_score_check"] = "Passed"
+                
+            if not matched_skills and not missing_skills:
+                confidence_score -= 30.0
+                details_conf["skills_empty_check"] = "Failed (Both matched and missing skills lists are empty)"
+            else:
+                details_conf["skills_empty_check"] = "Passed"
+
+        confidence_score = max(0.0, confidence_score)
+        eval_conf = Evaluation(
+            id=str(uuid.uuid4()),
+            agent_run_id=agent_run_id,
+            metric_name="match_score_confidence",
+            metric_score=confidence_score,
+            metric_details=details_conf,
+            version="1.0.0"
+        )
+        db.add(eval_conf)
+        results["match_score_confidence"] = {"score": confidence_score, "details": details_conf}
+
+        # 4. Recommendation Quality (0-100)
+        rec_score = 0.0
+        details_rec = {}
+        recommendations = match_analysis.get("recommendations", [])
+        
+        if recommendations and len(recommendations) >= 2:
+            rec_score += 50.0
+            details_rec["count_check"] = f"Passed ({len(recommendations)} recommendations)"
+        else:
+            details_rec["count_check"] = f"Failed (Need at least 2, found {len(recommendations)})"
+            
+        if recommendations:
+            avg_len = sum(len(r) for r in recommendations) / len(recommendations)
+            if avg_len > 15.0:
+                rec_score += 50.0
+                details_rec["length_check"] = f"Passed (Average length {avg_len:.1f} characters)"
+            else:
+                details_rec["length_check"] = f"Failed (Average length {avg_len:.1f} is too short)"
+        else:
+            details_rec["length_check"] = "Failed (No recommendations to evaluate)"
+
+        eval_rec = Evaluation(
+            id=str(uuid.uuid4()),
+            agent_run_id=agent_run_id,
+            metric_name="recommendation_quality",
+            metric_score=rec_score,
+            metric_details=details_rec,
+            version="1.0.0"
+        )
+        db.add(eval_rec)
+        results["recommendation_quality"] = {"score": rec_score, "details": details_rec}
+
+        # 5. Processing Latency
+        latency_val = float(latency_ms)
+        eval_lat = Evaluation(
+            id=str(uuid.uuid4()),
+            agent_run_id=agent_run_id,
+            metric_name="latency",
+            metric_score=latency_val,
+            metric_details={"execution_time_ms": latency_val},
+            version="1.0.0"
+        )
+        db.add(eval_lat)
+        db.commit()
+
+        results["latency"] = {
+            "score": latency_val,
+            "details": {"execution_time_ms": latency_val}
+        }
+
+        return results
 
 evaluation_service = EvaluationService()

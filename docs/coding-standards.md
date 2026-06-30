@@ -85,6 +85,7 @@ that:
 
 # Backend Folder Structure
 
+```text
 backend/
 
 api/
@@ -98,11 +99,13 @@ schemas/
 core/
 utils/
 tests/
+```
 
 ---
 
 # Frontend Folder Structure
 
+```text
 frontend/src/
 
 app/
@@ -114,6 +117,7 @@ services/
 store/
 types/
 utils/
+```
 
 ---
 
@@ -243,28 +247,19 @@ class MatchAnalysisAgent:
 
 ---
 
-# LangGraph Rules
+# Workflow Rules
 
-Every node must:
+ResumeForge AI currently uses service-based orchestration.
 
-* have one responsibility
-* receive structured state
-* return structured state
+Rules:
 
-Example:
+* keep workflows explicit
+* avoid hidden state
+* avoid giant orchestrators
+* keep orchestration observable
+* persist execution metadata
 
-```python
-def resume_node(
-    state
-):
-    return updated_state
-```
-
-Avoid:
-
-* giant workflows
-* giant prompts
-* hidden state
+Future workflow engines (LangGraph, etc.) may be introduced only when justified by production requirements.
 
 ---
 
@@ -289,9 +284,9 @@ prompts/
 
 resume_agent.md
 
-jd_agent.md
+job_analysis_agent.md
 
-match_agent.md
+resume_tailoring_agent.md
 
 cover_letter_agent.md
 ```
@@ -318,6 +313,226 @@ The candidate seems to have good experience...
 
 ---
 
+# Google GenAI SDK Compatibility Rules
+
+The Google GenAI SDK currently has schema serialization limitations when used with Pydantic v2.
+
+To prevent runtime failures such as:
+
+```text
+AttributeError: 'NoneType' object has no attribute 'upper'
+```
+
+all Gemini-facing schemas must follow these rules.
+
+---
+
+## Rule 1 — Separate Gemini SDK Schemas
+
+Always maintain separate schemas for:
+
+* Gemini SDK communication
+* Internal application models
+
+Example:
+
+```text
+GeminiJobAnalysisSchema
+        ↓
+Gemini API
+        ↓
+JobAnalysisResult
+```
+
+Never expose internal application models directly to the SDK.
+
+---
+
+## Rule 2 — No Optional Types
+
+Avoid:
+
+```python
+Optional[str]
+Optional[int]
+Optional[list]
+```
+
+---
+
+## Rule 3 — No Union Types
+
+Avoid:
+
+```python
+Union[str, int]
+str | None
+```
+
+---
+
+## Rule 4 — No Nullable Defaults
+
+Avoid:
+
+```python
+company: str = None
+```
+
+Prefer:
+
+```python
+company: str
+```
+
+---
+
+## Rule 5 — No Nested Field Metadata
+
+Never:
+
+```python
+class JobAnalysisResultSchema(BaseModel):
+    job_details: JobDetailsSchema = Field(
+        description="Job details"
+    )
+```
+
+Pydantic v2 wraps nested schemas using:
+
+```json
+{
+    "allOf": [
+        {
+            "$ref": "#/$defs/JobDetailsSchema"
+        }
+    ]
+}
+```
+
+The Google GenAI SDK cannot resolve nested references inside `allOf`.
+
+---
+
+## Rule 6 — Nested Schemas Must Be Plain References
+
+Always:
+
+```python
+class JobAnalysisResultSchema(BaseModel):
+    job_details: JobDetailsSchema
+    match_analysis: MatchAnalysisDetailsSchema
+```
+
+---
+
+## Rule 7 — Validate Generated Schema
+
+Every Gemini-facing schema must pass:
+
+```python
+schema = Model.model_json_schema()
+
+assert "allOf" not in json.dumps(schema)
+```
+
+before deployment.
+
+---
+
+## Rule 8 — Persist AI Execution Metadata
+
+Every agent execution must persist:
+
+* model_used
+* prompt_version
+* raw_llm_response
+* validation_errors
+* latency_ms
+* retry_count
+
+inside AgentRun.
+
+---
+
+## Rule 9 — Never Trust Structured Output Blindly
+
+Always validate:
+
+* required fields
+* null values
+* empty arrays
+* malformed JSON
+* schema compliance
+
+before persistence.
+
+---
+
+## Rule 10 — Model Hierarchy
+
+ResumeForge AI uses:
+
+```text
+PRIMARY_MODEL
+        ↓
+SECONDARY_MODEL
+        ↓
+FALLBACK_MODEL
+```
+
+Current standard:
+
+```env
+PRIMARY_MODEL=gemini-3.5-flash
+
+SECONDARY_MODEL=gemini-2.5-flash
+
+FALLBACK_MODEL=gemini-2.5-flash-lite
+
+EMBEDDING_MODEL=text-embedding-004
+```
+
+Rules:
+
+1. Always attempt PRIMARY_MODEL first.
+2. Retry transient failures on PRIMARY_MODEL.
+3. Fall back to SECONDARY_MODEL only after retry exhaustion.
+4. Use FALLBACK_MODEL only for recovery.
+5. Persist model_used in AgentRun.
+
+---
+
+# AgentRun Standard
+
+Every agent execution must create an AgentRun record.
+
+Required fields:
+
+```json
+{
+    "agent_name": "",
+    "model_used": "",
+    "prompt_version": "",
+    "raw_llm_response": "",
+    "validation_errors": [],
+    "latency_ms": 0,
+    "retry_count": 0,
+    "status": "",
+    "created_at": ""
+}
+```
+
+This enables:
+
+* debugging
+* observability
+* evaluation
+* auditability
+* reproducibility
+
+---
+
 # Database Rules
 
 Requirements:
@@ -341,8 +556,6 @@ on every table.
 ---
 
 # Naming Rules
-
-Use:
 
 ## Files
 
@@ -491,7 +704,6 @@ Every feature requires:
 
 ## Workflow Tests
 
-* LangGraph
 * branching
 * retries
 
@@ -569,7 +781,9 @@ Branch naming:
 ```text
 feature/resume-agent
 
-feature/match-analysis
+feature/job-analysis
+
+feature/resume-tailoring
 
 feature/cover-letter
 ```
@@ -600,17 +814,33 @@ Never:
 
 ✗ giant prompts
 
+✗ giant repositories
+
+✗ giant workflows
+
+✗ giant database models
+
 ✗ business logic in routes
 
 ✗ SQL in services
 
 ✗ hardcoded prompts
 
+✗ hardcoded model names
+
 ✗ unstructured outputs
 
 ✗ hidden state
 
+✗ hidden retries
+
 ✗ fake production data
+
+✗ silently swallowed exceptions
+
+✗ mixing Gemini schemas with application schemas
+
+✗ trusting LLM outputs blindly
 
 ---
 

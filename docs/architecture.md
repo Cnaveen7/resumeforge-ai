@@ -47,7 +47,7 @@ This project IS:
 
 ## AI Stack
 
-* Gemini 2.5
+* Gemini 3.5 / 2.5
 * Gemini Embeddings
 * LangGraph
 

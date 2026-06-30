@@ -326,3 +326,35 @@ Human Approval
 Export Package
 
 while maintaining complete traceability.
+
+---
+
+## Job Table
+
+| Field | Type |
+|--------|------|
+| id | UUID |
+| title | String |
+| company | String |
+| location | String |
+| job_url | String |
+| job_description | Text |
+| parsed_job_json | JSON |
+| created_at | Timestamp |
+
+---
+
+## MatchAnalysis Table
+
+| Field | Type |
+|--------|------|
+| id | UUID |
+| resume_id | UUID |
+| job_id | UUID |
+| match_score | Integer |
+| matched_skills | JSON |
+| missing_skills | JSON |
+| strengths | JSON |
+| weaknesses | JSON |
+| recommendations | JSON |
+| created_at | Timestamp |

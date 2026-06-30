@@ -8,7 +8,7 @@ async def test_resume_agent_extraction():
     Verify that ResumeAgent parses raw text and instantiates a valid ResumeProfile schema.
     """
     agent = ResumeAgent()
-    profile, usage_metadata = await agent.extract_profile("My name is John Doe. Email: johndoe@example.com.")
+    profile, usage_metadata, model_used = await agent.extract_profile("My name is John Doe. Email: johndoe@example.com.")
     
     # Assert standard fields extracted by mock
     assert isinstance(profile, ResumeProfile)

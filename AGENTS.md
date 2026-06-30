@@ -324,6 +324,8 @@ Always use:
 * retries
 * observability
 
+* **Gemini SDK compatibility rule:** Gemini SDK schemas must never contain nested Field metadata (i.e. nested Pydantic models must not be assigned a `Field(description="...")` attribute, as this forces Pydantic to emit `allOf` wrappers which crash the SDK schema compilation process).
+
 Never trust AI output blindly.
 
 ---

@@ -81,7 +81,7 @@ class ResumeAgent:
                             "candidates_token_count": response.usage_metadata.candidates_token_count,
                             "total_token_count": response.usage_metadata.total_token_count
                         }
-                    return profile, usage_metadata
+                    return profile, usage_metadata, current_model
                     
                 except Exception as e:
                     err_msg = str(e)
