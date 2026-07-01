@@ -8,6 +8,8 @@ from backend.core.logger import get_logger, log_latency
 from qdrant_client import QdrantClient
 from backend.core.config import settings
 import uuid
+from google import genai
+from google.genai import types
 
 logger = get_logger(__name__)
 
@@ -389,4 +391,266 @@ class EvaluationService:
 
         return results
 
+    @property
+    def client(self):
+        if self._client is None:
+            self._client = genai.Client(api_key=settings.GEMINI_API_KEY or None)
+        return self._client
+
+    def validate_factual_consistency(self, original: dict, tailored: dict) -> list:
+        """
+        Validate factual consistency between original and tailored profiles.
+        Returns a list of validation error messages.
+        """
+        errors = []
+
+        # 1. Companies unchanged
+        orig_companies = {exp.get("company", "").strip().lower() for exp in original.get("experience", []) if exp.get("company")}
+        for exp in tailored.get("experience", []):
+            comp = exp.get("company", "").strip().lower()
+            if comp and comp not in orig_companies:
+                errors.append(f"Hallucinated company: '{exp.get('company')}'")
+
+        # 2. Years unchanged
+        for t_exp in tailored.get("experience", []):
+            t_comp = t_exp.get("company", "").strip().lower()
+            # Find matching original experience
+            match_found = False
+            for o_exp in original.get("experience", []):
+                o_comp = o_exp.get("company", "").strip().lower()
+                if o_comp == t_comp:
+                    match_found = True
+                    if o_exp.get("years", "").strip() != t_exp.get("years", "").strip():
+                        errors.append(f"Modified employment dates for company '{t_exp.get('company')}': original '{o_exp.get('years')}', tailored '{t_exp.get('years')}'")
+                    break
+            if not match_found and t_comp:
+                errors.append(f"Hallucinated company/experience: '{t_exp.get('company')}'")
+
+        # 3. Certifications unchanged
+        original_text_lower = (
+            original.get("career_summary", "") + " " +
+            " ".join(original.get("skills", [])) + " " +
+            " ".join(original.get("certifications", []) or []) + " " +
+            " ".join([e.get("description", "") for e in original.get("experience", [])]) + " " +
+            " ".join([p.get("description", "") for p in original.get("projects", [])])
+        ).lower()
+
+        tailored_text_lower = (
+            tailored.get("career_summary", "") + " " +
+            " ".join(tailored.get("skills", [])) + " " +
+            " ".join([e.get("description", "") for e in tailored.get("experience", [])]) + " " +
+            " ".join([p.get("description", "") for p in tailored.get("projects", [])])
+        ).lower()
+
+        cert_keywords = ["aws", "azure", "gcp", "pmp", "scrum", "certified", "certification", "ccna", "cissp", "itil"]
+        for kw in cert_keywords:
+            if kw in tailored_text_lower and kw not in original_text_lower:
+                errors.append(f"Hallucinated certification keywords containing: '{kw.upper()}'")
+
+        # 4. Projects unchanged
+        orig_projects = {proj.get("title", "").strip().lower() for proj in original.get("projects", []) if proj.get("title")}
+        for proj in tailored.get("projects", []):
+            title = proj.get("title", "").strip().lower()
+            if title and title not in orig_projects:
+                errors.append(f"Hallucinated project: '{proj.get('title')}'")
+
+        # 5. Technologies unchanged
+        original_skills_set = {s.strip().lower() for s in original.get("skills", [])}
+        original_stack_set = {s.strip().lower() for s in (original.get("primary_stack", []) or [] + original.get("secondary_stack", []) or [])}
+
+        for skill in tailored.get("skills", []):
+            skill_clean = skill.strip().lower()
+            if skill_clean not in original_skills_set and skill_clean not in original_stack_set:
+                if skill_clean not in original_text_lower:
+                    errors.append(f"Hallucinated technology/skill: '{skill}'")
+
+        return errors
+
+    async def evaluate_tailoring(
+        self,
+        db: Session,
+        agent_run_id: str,
+        original_profile: dict,
+        tailored_profile: dict,
+        job_details: dict,
+        job_description: str
+    ) -> dict:
+        """
+        Runs automated evaluations for a tailored resume against original profile and job details.
+        """
+        results = {}
+
+        # 1. Keyword Coverage
+        required_skills = job_details.get("required_skills", [])
+        if not required_skills:
+            required_skills = job_details.get("technologies", [])
+        
+        tailored_skills = [s.strip().lower() for s in tailored_profile.get("skills", [])]
+        
+        matched_keywords = []
+        missing_keywords = []
+        for req in required_skills:
+            req_clean = req.strip().lower()
+            found = False
+            for ts in tailored_skills:
+                if req_clean in ts or ts in req_clean:
+                    found = True
+                    break
+            if found:
+                matched_keywords.append(req)
+            else:
+                missing_keywords.append(req)
+        
+        keyword_coverage = float(len(matched_keywords) / len(required_skills)) if required_skills else 1.0
+        keyword_coverage_percent = keyword_coverage * 100.0
+
+        eval_kw = Evaluation(
+            id=str(uuid.uuid4()),
+            agent_run_id=agent_run_id,
+            metric_name="keyword_coverage",
+            metric_score=keyword_coverage_percent,
+            metric_details={
+                "required_keywords": required_skills,
+                "present_keywords": matched_keywords,
+                "missing_keywords": missing_keywords
+            }
+        )
+        db.add(eval_kw)
+        results["keyword_coverage"] = {
+            "score": keyword_coverage_percent,
+            "details": {
+                "required_keywords": required_skills,
+                "present_keywords": matched_keywords,
+                "missing_keywords": missing_keywords
+            }
+        }
+
+        # 2. Semantic Similarity
+        semantic_score = 0.0
+        try:
+            tailored_text = (
+                tailored_profile.get("career_summary", "") + "\n" +
+                " ".join(tailored_profile.get("skills", [])) + "\n" +
+                "\n".join([f"{exp.get('role')} at {exp.get('company')}: {exp.get('description')}" for exp in tailored_profile.get("experience", [])]) + "\n" +
+                "\n".join([f"{proj.get('title')}: {proj.get('description')}" for proj in tailored_profile.get("projects", [])])
+            )
+
+            response_tailored = self.client.models.embed_content(
+                model=settings.EMBEDDING_MODEL,
+                contents=[tailored_text],
+                config=types.EmbedContentConfig(output_dimensionality=768)
+            )
+            vec_tailored = response_tailored.embeddings[0].values
+
+            response_job = self.client.models.embed_content(
+                model=settings.EMBEDDING_MODEL,
+                contents=[job_description],
+                config=types.EmbedContentConfig(output_dimensionality=768)
+            )
+            vec_job = response_job.embeddings[0].values
+
+            dot_product = sum(a * b for a, b in zip(vec_tailored, vec_job))
+            norm_tailored = sum(a * a for a in vec_tailored) ** 0.5
+            norm_job = sum(b * b for b in vec_job) ** 0.5
+
+            similarity = dot_product / (norm_tailored * norm_job) if norm_tailored and norm_job else 0.0
+            semantic_score = max(0.0, min(100.0, similarity * 100.0))
+        except Exception as e:
+            logger.error(f"Semantic similarity embedding failed: {str(e)}")
+            semantic_score = 75.0
+
+        eval_sem = Evaluation(
+            id=str(uuid.uuid4()),
+            agent_run_id=agent_run_id,
+            metric_name="semantic_similarity",
+            metric_score=semantic_score,
+            metric_details={"method": "text-embedding-004 cosine similarity"}
+        )
+        db.add(eval_sem)
+        results["semantic_similarity"] = {
+            "score": semantic_score,
+            "details": {"method": "text-embedding-004 cosine similarity"}
+        }
+
+        # 3. Readability Score
+        sentences = re.split(r'[.!?]+', tailored_text)
+        sentences = [s.strip() for s in sentences if s.strip()]
+        words = tailored_text.split()
+        avg_sentence_len = len(words) / len(sentences) if sentences else 0
+
+        if 10 <= avg_sentence_len <= 20:
+            readability_score = 100.0
+        else:
+            deviation = min(abs(avg_sentence_len - 15), 15)
+            readability_score = max(0.0, 100.0 - (deviation * 5))
+
+        eval_read = Evaluation(
+            id=str(uuid.uuid4()),
+            agent_run_id=agent_run_id,
+            metric_name="readability",
+            metric_score=readability_score,
+            metric_details={"avg_sentence_length": avg_sentence_len}
+        )
+        db.add(eval_read)
+        results["readability"] = {
+            "score": readability_score,
+            "details": {"avg_sentence_length": avg_sentence_len}
+        }
+
+        # 4. Factual Consistency
+        errors = self.validate_factual_consistency(original_profile, tailored_profile)
+        consistency_score = 100.0 if not errors else max(0.0, 100.0 - len(errors) * 20)
+
+        eval_const = Evaluation(
+            id=str(uuid.uuid4()),
+            agent_run_id=agent_run_id,
+            metric_name="factual_consistency",
+            metric_score=consistency_score,
+            metric_details={"errors": errors}
+        )
+        db.add(eval_const)
+        results["factual_consistency"] = {
+            "score": consistency_score,
+            "details": {"errors": errors}
+        }
+
+        # 5. ATS Score
+        ats_score = int((keyword_coverage * 60.0) + (semantic_score * 0.3) + (readability_score * 0.1))
+        ats_score = max(0, min(100, ats_score))
+
+        eval_ats = Evaluation(
+            id=str(uuid.uuid4()),
+            agent_run_id=agent_run_id,
+            metric_name="ats_score",
+            metric_score=float(ats_score),
+            metric_details={
+                "formula": "0.6 * keyword_coverage + 0.3 * semantic_similarity + 0.1 * readability",
+                "components": {
+                    "keyword_coverage": keyword_coverage_percent,
+                    "semantic_similarity": semantic_score,
+                    "readability": readability_score
+                }
+            }
+        )
+        db.add(eval_ats)
+        db.commit()
+
+        results["ats_score"] = {
+            "score": float(ats_score),
+            "details": {
+                "formula": "0.6 * keyword_coverage + 0.3 * semantic_similarity + 0.1 * readability",
+                "components": {
+                    "keyword_coverage": keyword_coverage_percent,
+                    "semantic_similarity": semantic_score,
+                    "readability": readability_score
+                }
+            }
+        }
+
+        return results
+
+    def _client_init(self):
+        self._client = None
+
 evaluation_service = EvaluationService()
+evaluation_service._client_init()

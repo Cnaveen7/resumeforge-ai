@@ -8,7 +8,8 @@ import {
   History, 
   Settings, 
   Briefcase,
-  HelpCircle
+  HelpCircle,
+  Sparkles
 } from "lucide-react";
 
 export default function Sidebar() {
@@ -18,7 +19,7 @@ export default function Sidebar() {
     { name: "Dashboard", path: "/", icon: LayoutDashboard, enabled: true },
     { name: "Resume Workspace", path: "/resumes", icon: FileText, enabled: true },
     { name: "Job Intelligence", path: "/jobs", icon: Search, enabled: true },
-    { name: "Match Score", path: "#", icon: TrendingUp, enabled: false },
+    { name: "Resume Tailoring", path: "/tailor", icon: Sparkles, enabled: true },
     { name: "Interview Prep", path: "#", icon: Briefcase, enabled: false },
   ];
 

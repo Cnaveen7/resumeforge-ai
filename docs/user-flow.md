@@ -4,407 +4,557 @@
 
 The primary goal of ResumeForge AI is:
 
-Transform a generic resume into a job-specific application package in minutes.
+```text
+Transform a generic resume into a tailored application package in minutes.
+```
 
 ---
 
-# End-to-End Workflow
+# Current Workflow (PRP1 + PRP2)
 
-User Uploads Resume
-↓
-User Provides Job URL or Job Description
-↓
-AI Analyzes Job Description
-↓
-AI Analyzes Resume
-↓
-AI Calculates Match Score
-↓
-AI Finds Missing Skills
-↓
-AI Tailors Resume
-↓
-AI Modifies LaTeX Resume
-↓
-AI Compiles PDF
-↓
-AI Generates Cover Letter
-↓
-AI Generates Interview Questions
-↓
-AI Generates Preparation Plan
-↓
-Human Reviews Results
-↓
-AI Exports Application Package
+```text
+Upload Resume
+        ↓
+Resume Intelligence
+        ↓
+Upload Job Description / Job URL
+        ↓
+Job Intelligence
+        ↓
+Match Analysis
+        ↓
+Recommendations
+```
+
+---
+
+# Future Workflow (PRP3+)
+
+```text
+Resume
+        +
+Job Description
+                ↓
+Resume Intelligence
+                ↓
+Job Intelligence
+                ↓
+Match Analysis
+                ↓
+Resume Tailoring
+                ↓
+Cover Letter
+                ↓
+Interview Preparation
+                ↓
+Human Approval
+                ↓
+Export Package
+```
 
 ---
 
 # User Registration Flow
 
-User Opens Application
-↓
+```text
+Open Application
+        ↓
 Create Account
-↓
+        ↓
 Login
-↓
+        ↓
 Complete Profile
-↓
+        ↓
 Upload Resume
-↓
-Configure Preferences
-↓
-Navigate To Dashboard
+        ↓
+Open Dashboard
+```
 
 ---
 
-# Resume Upload Flow
+# PRP1 — Resume Upload Flow
 
-User Opens Resume Page
-↓
-Upload Resume
+## Step 1
 
-Supported Formats:
+User opens:
+
+```text
+Resume Workspace
+```
+
+---
+
+## Step 2
+
+User uploads:
 
 * PDF
 * DOCX
-* LaTeX Source Files
-* ZIP Archives containing LaTeX projects
-
-  ```
-    ↓
-  ```
-
-Resume Agent Executes
-
-Extract:
-
-* Name
-* Contact Information
-* Experience
-* Skills
-* Education
-* Projects
-* Certifications
-
-  ```
-    ↓
-  ```
-
-Store:
-
-* Resume Metadata
-* Structured Resume Profile
-* Resume Embeddings
-
-  ```
-    ↓
-  ```
-
-Resume Successfully Saved
 
 ---
 
-# Job Description Input Flow
+## Step 3
 
-User Opens Job Analysis Page
-↓
+ResumeService executes.
 
-Choose One:
-
-* Paste Job Description
-* Paste Job URL
-
-  ```
-    ↓
-  ```
-
-JD Analysis Agent Executes
-
-Extract:
-
-* Company
-* Role
-* Required Skills
-* Preferred Skills
-* Responsibilities
-* Experience Requirements
-* Keywords
-* Technologies
-
-  ```
-    ↓
-  ```
-
-Store Job Description
+```text
+Upload
+        ↓
+Extract Text
+        ↓
+ResumeAgent
+        ↓
+EvaluationService
+        ↓
+Embeddings
+        ↓
+Persistence
+```
 
 ---
 
-# Match Analysis Flow
+## ResumeAgent extracts
 
-Resume Profile
-+
-Job Description
-↓
-
-Match Analysis Agent
-
-Generate:
-
-* Match Score
-* Matching Skills
-* Missing Skills
-* Experience Gaps
-* ATS Score
-* Recommendations
-
-  ```
-    ↓
-  ```
-
-Display Analysis
+* candidate type
+* seniority
+* years of experience
+* skills
+* projects
+* education
+* certifications
+* domains
+* strengths
+* weaknesses
+* career summary
 
 ---
 
-# Resume Tailoring Flow
+## Stored Data
 
+Persist:
+
+* resume metadata
+* parsed resume
+* embeddings
+* evaluations
+* agent execution metadata
+
+---
+
+## Result
+
+Display:
+
+* profile summary
+* skills
+* experience
+* strengths
+* weaknesses
+* evaluations
+
+---
+
+# PRP2 — Job Intelligence Flow
+
+## Step 1
+
+User opens:
+
+```text
+Job Intelligence
+```
+
+---
+
+## Step 2
+
+User chooses:
+
+* Job URL
+or
+* Job Description
+
+---
+
+## Validation
+
+Analyze button enabled only when:
+
+```text
+active resume exists
+        AND
+(
+job URL exists
+OR
+job description > 50 chars
+)
+```
+
+---
+
+## Step 3
+
+JobService executes.
+
+```text
+Job Input
+        ↓
+JobAnalysisAgent
+        ↓
+Validation
+        ↓
 Match Analysis
-↓
-
-Resume Tailoring Agent
-
-Actions:
-
-* Rewrite Summary
-* Reorder Skills
-* Reorder Projects
-* Optimize Experience
-* Insert Missing Keywords
-* Improve ATS Compatibility
-
-  ```
-    ↓
-  ```
-
-Create New Resume Version
+        ↓
+EvaluationService
+        ↓
+Persistence
+```
 
 ---
 
-# Overleaf Workflow
+## JobAnalysisAgent extracts
 
-Tailored Resume
-↓
-
-Overleaf Agent
-
-Actions:
-
-* Open Overleaf
-* Open Resume Project
-* Modify LaTeX Files
-* Replace Resume Sections
-* Compile PDF
-* Download PDF
-
-  ```
-    ↓
-  ```
-
-Store Compiled Resume
+* title
+* company
+* location
+* technologies
+* experience requirements
+* responsibilities
 
 ---
 
-# Cover Letter Workflow
+## Match Analysis generates
 
+* match score
+* matched skills
+* missing skills
+* strengths
+* weaknesses
+* recommendations
+
+---
+
+## Stored Data
+
+Persist:
+
+* parsed_job_json
+* match analysis
+* evaluations
+* AgentRun metadata
+
+---
+
+## Result
+
+Display:
+
+* match score
+* matched skills
+* missing skills
+* strengths
+* weaknesses
+* recommendations
+* evaluation metrics
+* recent analyses
+
+---
+
+# PRP3 — Resume Tailoring Flow
+
+## Step 1
+
+User selects:
+
+```text
 Resume
-+
-Job Description
-↓
+        +
+Job Analysis
+```
 
-Cover Letter Agent
+---
+
+## Step 2
+
+ResumeTailoringService executes.
+
+```text
+Resume
+        +
+Job Analysis
+        +
+Match Analysis
+                ↓
+ResumeTailoringAgent
+                ↓
+Validation
+                ↓
+ATS Evaluation
+                ↓
+Persistence
+```
+
+---
+
+## ResumeTailoringAgent actions
+
+Allowed:
+
+* rewrite summary
+* reorder experience
+* reorder projects
+* optimize skills
+* optimize ATS keywords
+* improve readability
+
+Forbidden:
+
+* invent companies
+* invent projects
+* invent technologies
+* invent certifications
+* invent experience
+
+---
+
+## Generated Output
+
+```text
+Tailored Summary
+        +
+Tailored Skills
+        +
+Tailored Projects
+        +
+ATS Score
+        +
+Improved Match Score
+```
+
+---
+
+## Stored Data
+
+Persist:
+
+* tailored resume
+* ATS score
+* before score
+* after score
+* evaluations
+* AgentRun metadata
+
+---
+
+## Result
+
+Display:
+
+* original resume
+* tailored resume
+* score improvement
+* ATS score
+* keyword improvements
+
+---
+
+# PRP4 — Cover Letter Flow
+
+```text
+Resume
+        +
+Job
+                ↓
+CoverLetterAgent
+                ↓
+Evaluation
+                ↓
+Persistence
+```
 
 Generate:
 
-* Personalized Introduction
-* Experience Alignment
-* Skills Alignment
-* Company Motivation
-* Closing Statement
-
-  ```
-    ↓
-  ```
-
-Store Cover Letter
+* introduction
+* experience alignment
+* company alignment
+* closing statement
 
 ---
 
-# Interview Preparation Workflow
+# PRP5 — Interview Flow
 
+```text
 Resume
-+
-Job Description
-↓
-
-Interview Agent
+        +
+Job
+                ↓
+InterviewAgent
+                ↓
+Evaluation
+                ↓
+Persistence
+```
 
 Generate:
 
-Technical Questions
-
-Examples:
-
-* Python
-* React
-* FastAPI
-* System Design
-* AI Engineering
-
-Behavioral Questions
-
-Examples:
-
-* Leadership
-* Ownership
-* Communication
-* Conflict Resolution
-
-Company Questions
-
-Examples:
-
-* Company Domain
-* Product Knowledge
-* Team Knowledge
+* technical questions
+* behavioral questions
+* company questions
 
 ---
 
-# Preparation Plan Workflow
+# Preparation Plan Flow
 
+```text
 Interview Questions
-↓
-
-Preparation Agent
+        +
+Missing Skills
+                ↓
+PreparationAgent
+                ↓
+Persistence
+```
 
 Generate:
 
-1 Day Plan
-
-3 Day Plan
-
-7 Day Plan
-
-Include:
-
-* Topics
-* Priority
-* Difficulty
-* Resources
-* Estimated Time
+* 1 day plan
+* 3 day plan
+* 7 day plan
 
 ---
 
-# Human Approval Workflow
+# Human Approval Flow
 
-User Opens Approval Queue
-↓
+Users review:
 
-Review:
+* match analysis
+* tailored resume
+* ATS score
+* cover letter
+* interview questions
+* preparation plans
 
-* Match Analysis
-* Tailored Resume
-* Resume Differences
-* PDF Output
-* Cover Letter
-* Interview Questions
-* Preparation Plan
+---
 
-  ```
-    ↓
-  ```
+## User Actions
 
-User Chooses:
-
+```text
 Approve
 Edit
 Reject
+```
 
 ---
 
-# Export Workflow
+# Export Flow
 
-If Approved:
+If approved:
 
-Generate Export Package
+```text
+Resume
+        +
+Cover Letter
+        +
+Interview Questions
+        +
+Preparation Plan
+                ↓
+Export Package
+```
 
-Package Includes:
+Generate:
 
-* Tailored Resume PDF
-* Tailored Resume Source
-* Cover Letter
-* Interview Questions
-* Preparation Plan
-* Match Analysis Report
-
-  ```
-    ↓
-  ```
-
-Download Package
-
----
-
-# Dashboard Workflow
-
-Dashboard Displays:
-
-* Uploaded Resume
-* Recent Job Analyses
-* Match Scores
-* Resume Versions
-* Cover Letters
-* Interview Sessions
-* Preparation Plans
-* Exports
+* PDF
+* DOCX
+* LaTeX
+* ZIP package
 
 ---
 
-# Error Handling Workflow
+# Dashboard Flow
 
-If:
+Dashboard displays:
 
-* Resume Upload Fails
-* Job Parsing Fails
-* AI Generation Fails
-* Overleaf Automation Fails
-* PDF Compilation Fails
-
-Then:
-
-* Show User Friendly Error
-* Log Error
-* Allow Retry
-* Preserve User State
+* active resume
+* recent analyses
+* match scores
+* tailored resumes
+* ATS scores
+* cover letters
+* interview sessions
+* preparation plans
+* exports
 
 ---
 
-# Future Workflows
+# Error Handling Flow
 
-Future Features:
+Errors:
 
-* Browser Automation
-* Application Tracking
-* Company Research Agent
-* Salary Analysis Agent
-* LinkedIn Optimization Agent
-* Portfolio Generation Agent
-* Mock Interview Agent
+* upload failures
+* parsing failures
+* AI failures
+* validation failures
+* evaluation failures
+* export failures
+
+---
+
+## Error Strategy
+
+Always:
+
+```text
+Show User Error
+        ↓
+Log Error
+        ↓
+Persist AgentRun
+        ↓
+Allow Retry
+        ↓
+Preserve State
+```
+
+---
+
+# Observability Flow
+
+Every agent execution records:
+
+* model_used
+* prompt_version
+* raw_llm_response
+* validation_errors
+* retry_count
+* execution_time_ms
+
+---
+
+# Future Workflow Engine
+
+Current:
+
+```text
+Service-based orchestration
+```
+
+Future:
+
+```text
+LangGraph orchestration
+```
+
+LangGraph will be introduced when:
+
+* branching workflows increase
+* human approval grows
+* checkpoints become necessary
+* multi-agent coordination becomes complex
 
 ---
 
 # Success Criteria
-
-A successful ResumeForge workflow should:
 
 Input:
 
@@ -413,29 +563,16 @@ Input:
 
 Output:
 
+* Match Analysis
 * Tailored Resume
-* Compiled PDF
+* ATS Evaluation
 * Cover Letter
-* Interview Questions
-* Preparation Plan
+* Interview Preparation
 * Export Package
 
-in less than 10 minutes.
+while maintaining:
 
----
-
-## PRP2 User Flow
-
-Resume Upload
-        ↓
-Resume Analysis
-        ↓
-Paste Job URL / Job Description
-        ↓
-Job Analysis
-        ↓
-Resume Matching
-        ↓
-Skill Gap Analysis
-        ↓
-Recommendations
+* correctness
+* observability
+* reproducibility
+* human control

@@ -2,29 +2,37 @@
 
 ## Why Evaluation?
 
-ResumeForge AI is a production-grade GenAI application.
+ResumeForge AI is a production-grade AI application.
 
 Large Language Models are probabilistic systems.
 
-This means:
+They:
 
-* they hallucinate
-* they miss information
-* they generate incorrect outputs
-* they generate incomplete outputs
-* they may optimize for fluency instead of correctness
+* hallucinate
+* omit information
+* produce inconsistent outputs
+* optimize for fluency over correctness
+* generate partially correct responses
 
 Therefore:
 
-LLM output must never be trusted blindly.
+```text
+LLM output must NEVER be trusted blindly.
+```
 
-Every AI-generated artifact must be evaluated.
+Every AI-generated artifact must be:
+
+* validated
+* evaluated
+* scored
+* persisted
+* observable
 
 ---
 
 # Evaluation Philosophy
 
-We evaluate:
+ResumeForge AI evaluates:
 
 * correctness
 * completeness
@@ -32,8 +40,9 @@ We evaluate:
 * faithfulness
 * usefulness
 * consistency
+* observability
 
-Evaluation happens:
+Evaluation occurs:
 
 * during development
 * during testing
@@ -43,19 +52,23 @@ Evaluation happens:
 
 # Evaluation Architecture
 
+```text
 User Input
-↓
+        ↓
 AI Agent
-↓
+        ↓
 Generated Output
-↓
+        ↓
+Validation Layer
+        ↓
 Evaluation Layer
-↓
+        ↓
 Evaluation Score
-↓
-Store Results
-↓
+        ↓
+Database
+        ↓
 Human Review
+```
 
 ---
 
@@ -64,28 +77,53 @@ Human Review
 ResumeForge AI evaluates:
 
 1. Resume Extraction
-2. Job Description Analysis
+2. Job Analysis
 3. Match Analysis
 4. Gap Analysis
 5. Resume Tailoring
 6. Cover Letter Generation
-7. Interview Question Generation
-8. Preparation Plan Generation
+7. Interview Generation
+8. Preparation Plans
 9. Workflow Performance
+10. Agent Observability
 
 ---
 
-# 1. Resume Extraction Evaluation
+# Evaluation Versioning
+
+Every evaluation record stores:
+
+```text
+version
+```
+
+Example:
+
+```text
+1.0.0
+1.1.0
+2.0.0
+```
+
+This allows:
+
+* metric evolution
+* historical comparison
+* regression analysis
+
+---
+
+# PRP1 — Resume Extraction Evaluation
 
 ## Goal
 
-Determine whether the Resume Agent extracted information correctly.
+Determine whether the ResumeAgent extracted the resume correctly.
 
 ---
 
 ## Metrics
 
-### Completeness
+### Resume Completeness
 
 Questions:
 
@@ -97,23 +135,23 @@ Questions:
 Score:
 
 ```text
-0 - 100
+0-100
 ```
 
 ---
 
-### Accuracy
+### Resume Accuracy
 
 Questions:
 
-* Was extracted data correct?
-* Were dates correct?
 * Were technologies correct?
+* Were dates correct?
+* Were company names correct?
 
 Score:
 
 ```text
-0 - 100
+0-100
 ```
 
 ---
@@ -124,82 +162,59 @@ Formula:
 
 ```text
 missing_fields
-----------------
+--------------
 total_fields
 ```
 
 ---
 
-# 2. Job Description Evaluation
+### Embedding Status
+
+Values:
+
+```text
+PASS
+FAIL
+```
+
+---
+
+# PRP2 — Job Analysis Evaluation
 
 ## Goal
 
-Determine whether the JD Agent understood the job.
+Determine whether the JobAnalysisAgent understood the job.
 
 ---
 
 ## Metrics
 
-### Skill Extraction Recall
+### Job Parsing Accuracy
+
+Checks:
+
+* title
+* company
+* location
+* technologies
+* requirements
+
+Score:
+
+```text
+0-100
+```
+
+---
+
+### Skill Extraction Accuracy
 
 Formula:
 
 ```text
 correct_skills
---------------------
+--------------
 expected_skills
-```
-
----
-
-### Keyword Coverage
-
-Formula:
-
-```text
-extracted_keywords
------------------------
-expected_keywords
-```
-
----
-
-### Requirement Completeness
-
-Score:
-
-```text
-0 - 100
-```
-
----
-
-# 3. Match Analysis Evaluation
-
-## Goal
-
-Determine whether the match analysis is reasonable.
-
----
-
-## Metrics
-
-### Semantic Similarity
-
-Compare:
-
-```text
-resume
-       +
-job description
-```
-
-using embeddings.
-
-Score:
-
-```text
-0.0 - 1.0
 ```
 
 ---
@@ -210,12 +225,10 @@ Example:
 
 ```text
 Match Score:
-
-85%
+85
 
 Confidence:
-
-92%
+92
 ```
 
 ---
@@ -231,56 +244,82 @@ Questions:
 Score:
 
 ```text
-0 - 100
+0-100
 ```
 
 ---
 
-# 4. Gap Analysis Evaluation
+### Processing Latency
+
+Example:
+
+```text
+1500 ms
+```
+
+---
+
+# Match Analysis Evaluation
 
 ## Goal
 
-Verify missing skills detection.
+Determine whether resume-job matching is reasonable.
 
 ---
 
 ## Metrics
 
-### Missing Skill Precision
+### Semantic Similarity
 
-Formula:
+Uses:
 
 ```text
-correct_missing_skills
--------------------------
-predicted_missing_skills
+Resume Embeddings
++
+Job Embeddings
+```
+
+Score:
+
+```text
+0.0 - 1.0
 ```
 
 ---
 
-### Missing Skill Recall
+### ATS Compatibility
+
+Score:
+
+```text
+0-100
+```
+
+---
+
+### Skill Gap Accuracy
 
 Formula:
 
 ```text
 correct_missing_skills
--------------------------
+----------------------
 actual_missing_skills
 ```
 
 ---
 
-### Relevance
+### Recommendation Relevance
 
 Score:
 
 ```text
-0 - 100
+0-100
 ```
 
 ---
 
-# 5. Resume Tailoring Evaluation
+# PRP3 — Resume Tailoring Evaluation
 
 ## Goal
 
@@ -292,17 +331,39 @@ Determine whether the tailored resume improved.
 
 ### ATS Score
 
-Measure:
+Measures:
 
 * keyword density
-* readability
+* keyword coverage
 * formatting
+* readability
 * relevance
 
 Score:
 
 ```text
-0 - 100
+0-100
+```
+
+---
+
+### Match Improvement
+
+Formula:
+
+```text
+after_match_score
+-
+before_match_score
+```
+
+Example:
+
+```text
+Before: 68
+After: 89
+
+Improvement: +21
 ```
 
 ---
@@ -313,7 +374,7 @@ Formula:
 
 ```text
 keywords_present
---------------------
+----------------
 keywords_required
 ```
 
@@ -323,19 +384,56 @@ keywords_required
 
 Questions:
 
-* Is the resume aligned?
-* Is experience emphasized correctly?
-* Are projects reordered properly?
+* Was experience reordered?
+* Were projects prioritized?
+* Was the summary improved?
 
 Score:
 
 ```text
-0 - 100
+0-100
 ```
 
 ---
 
-# 6. Cover Letter Evaluation
+### Factual Correctness
+
+Checks:
+
+* companies unchanged
+* years unchanged
+* projects unchanged
+* technologies unchanged
+* certifications unchanged
+
+Score:
+
+```text
+PASS
+FAIL
+```
+
+---
+
+### Hallucination Detection
+
+Questions:
+
+* Were fake projects added?
+* Were fake companies added?
+* Were fake skills added?
+* Were fake achievements added?
+
+Score:
+
+```text
+PASS
+FAIL
+```
+
+---
+
+# PRP4 — Cover Letter Evaluation
 
 ## Goal
 
@@ -347,16 +445,16 @@ Determine cover letter quality.
 
 ### Personalization
 
-Questions:
+Checks:
 
-* Does it reference the company?
-* Does it reference the role?
-* Does it reference the candidate?
+* company
+* role
+* candidate experience
 
 Score:
 
 ```text
-0 - 100
+0-100
 ```
 
 ---
@@ -366,7 +464,7 @@ Score:
 Score:
 
 ```text
-0 - 100
+0-100
 ```
 
 ---
@@ -376,16 +474,26 @@ Score:
 Score:
 
 ```text
-0 - 100
+0-100
 ```
 
 ---
 
-# 7. Interview Question Evaluation
+### Hallucination Rate
+
+Score:
+
+```text
+0-100
+```
+
+---
+
+# PRP5 — Interview Evaluation
 
 ## Goal
 
-Determine interview question quality.
+Determine interview quality.
 
 ---
 
@@ -393,7 +501,7 @@ Determine interview question quality.
 
 ### Coverage
 
-Questions:
+Checks:
 
 * technical
 * behavioral
@@ -403,14 +511,14 @@ Questions:
 Score:
 
 ```text
-0 - 100
+0-100
 ```
 
 ---
 
 ### Difficulty Alignment
 
-Questions:
+Checks:
 
 * junior
 * mid
@@ -419,7 +527,7 @@ Questions:
 Score:
 
 ```text
-0 - 100
+0-100
 ```
 
 ---
@@ -429,12 +537,12 @@ Score:
 Score:
 
 ```text
-0 - 100
+0-100
 ```
 
 ---
 
-# 8. Preparation Plan Evaluation
+# Preparation Plan Evaluation
 
 ## Goal
 
@@ -454,7 +562,7 @@ Questions:
 Score:
 
 ```text
-0 - 100
+0-100
 ```
 
 ---
@@ -464,7 +572,7 @@ Score:
 Score:
 
 ```text
-0 - 100
+0-100
 ```
 
 ---
@@ -474,14 +582,14 @@ Score:
 Score:
 
 ```text
-0 - 100
+0-100
 ```
 
 ---
 
-# 9. LLM Evaluation Metrics
+# Standard LLM Metrics
 
-ResumeForge AI uses standard GenAI metrics.
+ResumeForge AI evaluates:
 
 ---
 
@@ -510,7 +618,7 @@ Did the model hallucinate?
 Question:
 
 ```text
-Was the answer grounded in the source data?
+Was the output grounded in source data?
 ```
 
 ---
@@ -520,7 +628,7 @@ Was the answer grounded in the source data?
 Question:
 
 ```text
-Was the answer complete?
+Was the response complete?
 ```
 
 ---
@@ -535,17 +643,74 @@ Would repeated executions produce similar quality?
 
 ---
 
-# Human Evaluation
+# Agent Observability Metrics
 
-Humans remain the final evaluator.
+Every AgentRun tracks:
 
-Human review evaluates:
+---
 
-* correctness
-* usefulness
-* readability
-* confidence
-* approval
+## Model Used
+
+Example:
+
+```text
+gemini-3.5-flash
+```
+
+---
+
+## Prompt Version
+
+Example:
+
+```text
+v1
+```
+
+---
+
+## Retry Count
+
+Example:
+
+```text
+2
+```
+
+---
+
+## Validation Errors
+
+Example:
+
+```json
+[
+    "Missing company",
+    "Invalid title"
+]
+```
+
+---
+
+## Execution Time
+
+Example:
+
+```text
+1450 ms
+```
+
+---
+
+## Status
+
+Values:
+
+```text
+SUCCESS
+FAILED
+RETRY
+```
 
 ---
 
@@ -553,26 +718,14 @@ Human review evaluates:
 
 Track:
 
+---
+
 ## Latency
 
 Example:
 
 ```text
-Resume Agent:
-
-2.3 seconds
-```
-
----
-
-## Cost
-
-Example:
-
-```text
-Gemini Cost:
-
-$0.02
+2.4 seconds
 ```
 
 ---
@@ -587,13 +740,23 @@ Track:
 
 ---
 
+## Cost
+
+Example:
+
+```text
+$0.02
+```
+
+---
+
 ## Retry Rate
 
-Track:
+Formula:
 
 ```text
 retries
----------
+--------
 executions
 ```
 
@@ -601,33 +764,44 @@ executions
 
 ## Failure Rate
 
-Track:
+Formula:
 
 ```text
 failures
----------
+--------
 executions
 ```
 
 ---
 
+# Human Evaluation
+
+Humans remain the final evaluator.
+
+Humans evaluate:
+
+* correctness
+* usefulness
+* readability
+* confidence
+* factual accuracy
+* approval
+
+---
+
 # Evaluation Storage
 
-Store in PostgreSQL:
+Stored in PostgreSQL:
 
 ```text
 evaluations
 
 id
-
 agent_run_id
-
 metric_name
-
 metric_score
-
 metric_details
-
+version
 created_at
 ```
 
@@ -637,20 +811,22 @@ created_at
 
 Display:
 
-* ATS scores
 * match scores
+* ATS scores
 * coverage scores
-* faithfulness scores
+* faithfulness
 * latency
-* costs
+* token usage
 * retries
 * failures
+* hallucinations
+* evaluation versions
 
 ---
 
 # Success Criteria
 
-A successful ResumeForge execution should achieve:
+ResumeForge AI targets:
 
 ```text
 Match Score:
@@ -665,6 +841,9 @@ Faithfulness:
 Coverage:
 > 90
 
+Factual Correctness:
+PASS
+
 Human Approval:
 PASS
 ```
@@ -675,20 +854,16 @@ PASS
 
 Never ask:
 
-"Did the AI generate something?"
+```text
+Did the AI generate something?
+```
 
 Always ask:
 
-"Did the AI generate something correct, useful, and measurable?"
-
----
-
-## Job Intelligence Evaluation
-
-Metrics:
-
-- Job Parsing Accuracy
-- Match Score Confidence
-- Skill Gap Accuracy
-- Recommendation Quality
-- Processing Latency
+```text
+Did the AI generate something
+correct,
+useful,
+measurable,
+and reproducible?
+```

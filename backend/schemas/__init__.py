@@ -4,6 +4,7 @@ from backend.schemas.agent_run import AgentRunOut
 from backend.schemas.evaluation import EvaluationOut
 from backend.schemas.job import JobCreate, JobOut
 from backend.schemas.match_analysis import MatchAnalysisOut
+from backend.schemas.resume_version import ResumeVersionOut, TailoredResumeSchemaGemini
 
 __all__ = [
     "UserOut",
@@ -17,5 +18,7 @@ __all__ = [
     "EvaluationOut",
     "JobCreate",
     "JobOut",
-    "MatchAnalysisOut"
+    "MatchAnalysisOut",
+    "ResumeVersionOut",
+    "TailoredResumeSchemaGemini"
 ]
