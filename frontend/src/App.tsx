@@ -5,6 +5,7 @@ import Sidebar from "./components/Sidebar";
 import Dashboard from "./pages/Dashboard";
 import ResumePage from "./pages/ResumePage";
 import JobIntelligence from "./pages/JobIntelligence";
+import ResumeTailoring from "./pages/ResumeTailoring";
 
 // Initialize Query Client
 const queryClient = new QueryClient();
@@ -23,6 +24,7 @@ export default function App() {
               <Route path="/" element={<Dashboard />} />
               <Route path="/resumes" element={<ResumePage />} />
               <Route path="/jobs" element={<JobIntelligence />} />
+              <Route path="/tailor" element={<ResumeTailoring />} />
             </Routes>
           </main>
         </div>

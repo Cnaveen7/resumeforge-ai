@@ -2,48 +2,169 @@
 
 ## Agent Philosophy
 
-ResumeForge AI is built using an Agentic AI architecture.
+ResumeForge AI is built using an Agent-Based AI architecture.
 
-Instead of using one large prompt and one AI call, the system is decomposed into specialized agents.
+Instead of using one giant prompt and one giant model call, the system is decomposed into specialized agents.
 
 Each agent has:
 
-* a single responsibility
-* clear inputs
-* clear outputs
+* one responsibility
+* explicit inputs
+* explicit outputs
 * structured outputs
 * evaluation metrics
+* observability
+* retry mechanisms
 * failure handling
 
-Agents communicate through LangGraph orchestration.
+---
+
+# Current Architecture
+
+ResumeForge AI currently uses:
+
+```text
+Service Layer
+        ↓
+Specialized Agents
+        ↓
+Repositories
+        ↓
+Databases
+```
+
+Current orchestration:
+
+* ResumeService
+* JobService
+* EvaluationService
 
 ---
 
-# Agent Workflow
+# Future Architecture
 
+Future versions may introduce:
+
+```text
+LangGraph Multi-Agent Orchestration
+```
+
+when:
+
+* multiple agents collaborate
+* branching workflows exist
+* checkpoints become necessary
+* human approval nodes increase
+
+---
+
+# Current Agent Workflow
+
+```text
 Resume Agent
-↓
-JD Analysis Agent
-↓
-Match Analysis Agent
-↓
-Gap Analysis Agent
-↓
-Resume Tailoring Agent
-↓
-Overleaf Agent
-↓
-Cover Letter Agent
-↓
-Interview Agent
-↓
-Preparation Agent
-↓
-Human Approval Agent
+        ↓
+Job Analysis Agent
+        ↓
+Match Analysis
+```
 
 ---
 
-# 1. Resume Agent
+# Future Agent Workflow
+
+```text
+Resume Agent
+        ↓
+Job Analysis Agent
+        ↓
+Match Analysis Agent
+        ↓
+Gap Analysis Agent
+        ↓
+Resume Tailoring Agent
+        ↓
+Cover Letter Agent
+        ↓
+Interview Agent
+        ↓
+Preparation Agent
+        ↓
+Human Approval Agent
+        ↓
+Export Agent
+```
+
+---
+
+# Model Hierarchy
+
+ResumeForge AI uses:
+
+```text
+PRIMARY_MODEL
+        ↓
+SECONDARY_MODEL
+        ↓
+FALLBACK_MODEL
+```
+
+Current standard:
+
+```env
+PRIMARY_MODEL=gemini-3.5-flash
+SECONDARY_MODEL=gemini-2.5-flash
+FALLBACK_MODEL=gemini-2.5-flash-lite
+
+EMBEDDING_MODEL=text-embedding-004
+```
+
+---
+
+# Agent Execution Lifecycle
+
+Every agent execution performs:
+
+```text
+Input Validation
+        ↓
+Prompt Loading
+        ↓
+Primary Model Execution
+        ↓
+Retry Logic
+        ↓
+Fallback Logic
+        ↓
+Output Validation
+        ↓
+Evaluation
+        ↓
+Persistence
+        ↓
+Observability
+```
+
+---
+
+# Agent Observability
+
+Every agent execution creates an AgentRun.
+
+Stored metadata:
+
+* agent_name
+* model_used
+* prompt_version
+* raw_llm_response
+* validation_errors
+* retry_count
+* execution_time_ms
+* status
+* error_message
+
+---
+
+# 1. ResumeAgent
 
 ## Purpose
 
@@ -55,7 +176,7 @@ Understand the candidate.
 
 * PDF Resume
 * DOCX Resume
-* LaTeX Resume
+* Raw Text
 
 ---
 
@@ -63,14 +184,28 @@ Understand the candidate.
 
 Extract:
 
-* name
-* email
-* experience
+* candidate type
+* seniority
+* years of experience
 * skills
-* education
 * projects
+* experience
+* education
 * certifications
-* achievements
+* domains
+* strengths
+* weaknesses
+* career summary
+
+Generate:
+
+* resume embeddings
+
+Persist:
+
+* parsed resume
+* embeddings
+* evaluations
 
 ---
 
@@ -78,11 +213,18 @@ Extract:
 
 ```json
 {
-  "skills": [],
-  "experience": [],
-  "projects": [],
-  "education": [],
-  "certifications": []
+    "candidate_type": "",
+    "seniority": "",
+    "years_of_experience": 0,
+    "primary_stack": [],
+    "secondary_stack": [],
+    "experience": [],
+    "projects": [],
+    "education": [],
+    "domains": [],
+    "strengths": [],
+    "weaknesses": [],
+    "career_summary": ""
 }
 ```
 
@@ -94,22 +236,24 @@ Measure:
 
 * extraction completeness
 * extraction accuracy
-* missing fields
+* parsing quality
+* embedding status
 
 ---
 
-# 2. JD Analysis Agent
+# 2. JobAnalysisAgent
 
 ## Purpose
 
-Understand the job description.
+Understand the job and compare it against the candidate.
 
 ---
 
 ## Input
 
 * Job URL
-* Raw Job Description
+* Job Description
+* Resume Profile
 
 ---
 
@@ -117,13 +261,31 @@ Understand the job description.
 
 Extract:
 
+* title
 * company
-* role
+* location
+* experience requirements
+* technologies
+* domain knowledge
 * responsibilities
-* required skills
-* preferred skills
-* experience level
-* ATS keywords
+
+Calculate:
+
+* match score
+* matched skills
+* missing skills
+
+Generate:
+
+* strengths
+* weaknesses
+* recommendations
+
+Persist:
+
+* parsed_job_json
+* match analysis
+* evaluations
 
 ---
 
@@ -131,11 +293,21 @@ Extract:
 
 ```json
 {
-  "company": "",
-  "role": "",
-  "skills": [],
-  "keywords": [],
-  "requirements": []
+    "job_details": {
+        "title": "",
+        "company": "",
+        "location": "",
+        "technologies": [],
+        "experience_requirements": []
+    },
+    "match_analysis": {
+        "match_score": 0,
+        "matched_skills": [],
+        "missing_skills": [],
+        "strengths": [],
+        "weaknesses": [],
+        "recommendations": []
+    }
 }
 ```
 
@@ -145,24 +317,28 @@ Extract:
 
 Measure:
 
-* extraction quality
-* keyword recall
-* completeness
+* parsing accuracy
+* skill extraction quality
+* match confidence
+* recommendation quality
+* processing latency
 
 ---
 
-# 3. Match Analysis Agent
+# 3. MatchAnalysisAgent
+
+(Future)
 
 ## Purpose
 
-Determine how well the candidate matches the job.
+Perform deep semantic resume-job analysis.
 
 ---
 
 ## Input
 
 * Resume Profile
-* Job Description
+* Job Analysis
 
 ---
 
@@ -170,11 +346,11 @@ Determine how well the candidate matches the job.
 
 Calculate:
 
-* match score
-* strengths
-* weaknesses
-* ATS score
 * semantic similarity
+* ATS score
+* skill overlap
+* experience overlap
+* recommendation confidence
 
 ---
 
@@ -182,38 +358,21 @@ Calculate:
 
 ```json
 {
-  "match_score": 85,
-  "ats_score": 90,
-  "matching_skills": [],
-  "missing_skills": [],
-  "recommendations": []
+    "semantic_score": 0,
+    "ats_score": 0,
+    "recommendations": []
 }
 ```
 
 ---
 
-## Evaluation
+# 4. GapAnalysisAgent
 
-Measure:
-
-* match quality
-* semantic similarity
-* recommendation quality
-
----
-
-# 4. Gap Analysis Agent
+(Future)
 
 ## Purpose
 
-Identify missing skills and opportunities.
-
----
-
-## Input
-
-* Resume
-* Job Description
+Identify candidate gaps.
 
 ---
 
@@ -225,6 +384,7 @@ Identify:
 * missing technologies
 * missing projects
 * missing keywords
+* missing experience
 
 ---
 
@@ -232,56 +392,71 @@ Identify:
 
 ```json
 {
-  "missing_skills": [],
-  "missing_keywords": [],
-  "missing_experience": []
+    "missing_skills": [],
+    "missing_keywords": [],
+    "missing_experience": []
 }
 ```
 
 ---
 
-## Evaluation
+# 5. ResumeTailoringAgent
 
-Measure:
-
-* relevance
-* completeness
-* correctness
-
----
-
-# 5. Resume Tailoring Agent
+(PRP3)
 
 ## Purpose
 
-Create a job-specific resume.
+Generate ATS-optimized resumes.
 
 ---
 
 ## Input
 
-* Resume
-* Job Description
+* Resume Profile
+* Job Analysis
 * Match Analysis
-* Gap Analysis
+
+---
+
+## Rules
+
+MUST NEVER invent:
+
+* companies
+* projects
+* certifications
+* technologies
+* years of experience
+* work history
+
+MAY:
+
+* rewrite
+* reorder
+* summarize
+* emphasize
+* optimize
 
 ---
 
 ## Responsibilities
 
-Modify:
+Generate:
 
-* summary
-* skills
-* projects
-* experience
-* achievements
+* tailored summary
+* tailored skills
+* tailored projects
+* tailored experience
+* ATS optimization
 
-Optimize:
+Calculate:
 
-* ATS compatibility
-* keyword density
-* readability
+* before score
+* after score
+
+Generate:
+
+* LaTeX resume
 
 ---
 
@@ -289,10 +464,13 @@ Optimize:
 
 ```json
 {
-  "tailored_summary": "",
-  "tailored_skills": [],
-  "tailored_projects": [],
-  "ats_score": 95
+    "tailored_summary": "",
+    "tailored_skills": [],
+    "tailored_projects": [],
+    "tailored_experience": [],
+    "before_match_score": 0,
+    "after_match_score": 0,
+    "ats_score": 0
 }
 ```
 
@@ -304,59 +482,15 @@ Measure:
 
 * ATS score
 * keyword coverage
-* relevance
+* match improvement
+* factual correctness
 * readability
 
 ---
 
-# 6. Overleaf Agent
+# 6. CoverLetterAgent
 
-## Purpose
-
-Generate the final resume PDF.
-
----
-
-## Input
-
-* Tailored Resume
-* LaTeX Template
-
----
-
-## Responsibilities
-
-Execute:
-
-* open Overleaf
-* modify LaTeX
-* compile PDF
-* download PDF
-
----
-
-## Output
-
-```json
-{
-  "pdf_path": "",
-  "status": "success"
-}
-```
-
----
-
-## Evaluation
-
-Measure:
-
-* compilation success
-* formatting quality
-* completeness
-
----
-
-# 7. Cover Letter Agent
+(PRP4)
 
 ## Purpose
 
@@ -367,18 +501,8 @@ Generate personalized cover letters.
 ## Input
 
 * Resume
-* Job Description
-
----
-
-## Responsibilities
-
-Generate:
-
-* introduction
-* skills alignment
-* company alignment
-* conclusion
+* Job
+* Match Analysis
 
 ---
 
@@ -386,45 +510,27 @@ Generate:
 
 ```json
 {
-  "cover_letter": ""
+    "cover_letter": ""
 }
 ```
 
 ---
 
-## Evaluation
+# 7. InterviewAgent
 
-Measure:
-
-* personalization
-* relevance
-* readability
-
----
-
-# 8. Interview Agent
+(PRP5)
 
 ## Purpose
 
-Generate interview preparation material.
+Generate interview preparation.
 
 ---
 
 ## Input
 
 * Resume
-* Job Description
-
----
-
-## Responsibilities
-
-Generate:
-
-* technical questions
-* behavioral questions
-* system design questions
-* company questions
+* Job
+* Missing Skills
 
 ---
 
@@ -432,26 +538,17 @@ Generate:
 
 ```json
 {
-  "technical": [],
-  "behavioral": [],
-  "system_design": [],
-  "company": []
+    "technical_questions": [],
+    "behavioral_questions": [],
+    "company_questions": []
 }
 ```
 
 ---
 
-## Evaluation
+# 8. PreparationAgent
 
-Measure:
-
-* relevance
-* difficulty
-* coverage
-
----
-
-# 9. Preparation Agent
+(PRP5)
 
 ## Purpose
 
@@ -466,51 +563,23 @@ Generate study plans.
 
 ---
 
-## Responsibilities
-
-Generate:
-
-* 1 day plan
-* 3 day plan
-* 7 day plan
-
----
-
 ## Output
 
 ```json
 {
-  "plan": []
+    "plan": []
 }
 ```
 
 ---
 
-## Evaluation
+# 9. HumanApprovalAgent
 
-Measure:
-
-* usefulness
-* prioritization
-* completeness
-
----
-
-# 10. Human Approval Agent
+(Future)
 
 ## Purpose
 
 Keep the human in control.
-
----
-
-## Input
-
-* Tailored Resume
-* PDF
-* Cover Letter
-* Interview Questions
-* Study Plan
 
 ---
 
@@ -528,21 +597,30 @@ Allow:
 
 ```json
 {
-  "approved": true
+    "approved": true
 }
 ```
 
 ---
 
-# Agent Communication
+# 10. ExportAgent
 
-Agents communicate through:
+(PRP6)
 
-* LangGraph State
-* Structured Outputs
-* Tool Calls
+## Purpose
 
-Agents never communicate using free-form text.
+Generate export packages.
+
+---
+
+## Responsibilities
+
+Export:
+
+* PDF
+* DOCX
+* LaTeX
+* Application Package
 
 ---
 
@@ -560,7 +638,9 @@ Every agent must:
 
 ✓ Support observability
 
-✓ Support human intervention
+✓ Support human approval
+
+✓ Persist execution metadata
 
 ---
 
@@ -568,51 +648,40 @@ Every agent must:
 
 Never:
 
-✗ Create one giant agent
+✗ Create giant agents
 
-✗ Use one giant prompt
+✗ Create giant prompts
 
-✗ Return unstructured text
+✗ Return free-form text
+
+✗ Skip evaluations
+
+✗ Skip observability
+
+✗ Trust LLM outputs blindly
 
 ✗ Couple agents together
-
-✗ Hardcode prompts
-
-✗ Skip evaluation
 
 ---
 
 # Ultimate Goal
 
+```text
 Resume
-+
+        +
 Job Description
-↓
+                ↓
 Multi-Agent Workflow
-↓
+                ↓
 Tailored Resume
-+
+                ↓
 PDF
-+
+                ↓
 Cover Letter
-+
+                ↓
 Interview Preparation
-↓
+                ↓
 Human Approval
-↓
+                ↓
 Export Package
-
----
-
-## JobAnalysisAgent
-
-### Responsibilities
-
-- Parse job descriptions
-- Extract skills
-- Extract experience requirements
-- Extract technologies
-- Compare against resume
-- Calculate match score
-- Find skill gaps
-- Generate recommendations
+```

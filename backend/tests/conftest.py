@@ -24,7 +24,7 @@ def db_session():
     """
     Creates a clean database session for each test.
     """
-    from backend.models import User, Resume, AgentRun, Evaluation
+    from backend.models import User, Resume, AgentRun, Evaluation, ResumeVersion
     print("Base.metadata.tables keys:", list(Base.metadata.tables.keys()))
     Base.metadata.create_all(bind=engine)
     db = TestingSessionLocal()
@@ -164,6 +164,30 @@ def mock_gemini_and_qdrant(monkeypatch):
                 "recommendations": ["Add Go projects to resume", "Highlight GCP certifications"],
                 "explanation": "Candidate is strong in Python but lacks Go and distributed systems design."
               }
+            }
+            """
+        elif "TailoredResumeSchemaGemini" in schema_name:
+            resp.text = """
+            {
+              "career_summary": "Tailored career summary highlighting Python and FastAPI skills.",
+              "skills": ["Python", "FastAPI", "React", "Docker"],
+              "experience": [
+                {
+                  "company": "Tech Corp",
+                  "role": "Software Engineer",
+                  "years": "2021 - 2024",
+                  "description": "Built backend services using Python and FastAPI."
+                }
+              ],
+              "projects": [
+                {
+                  "title": "Resume Forge",
+                  "technologies": ["React", "FastAPI"],
+                  "description": "Resume tools."
+                }
+              ],
+              "ats_keywords": ["Python", "FastAPI", "React"],
+              "recruiter_optimizations": ["Highlighted API development expertise"]
             }
             """
         elif config is None or schema_class is None:

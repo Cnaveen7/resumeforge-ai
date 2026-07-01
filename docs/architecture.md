@@ -14,7 +14,7 @@ This project is NOT:
 This project IS:
 
 * a full-stack AI product
-* an agentic workflow system
+* an AI workflow system
 * a human-in-the-loop application
 * a production-grade engineering project
 
@@ -39,7 +39,7 @@ This project IS:
 
 * Python 3.9.6
 * FastAPI
-* Pydantic
+* Pydantic v2
 * SQLAlchemy
 * Alembic
 
@@ -47,9 +47,17 @@ This project IS:
 
 ## AI Stack
 
-* Gemini 3.5 / 2.5
-* Gemini Embeddings
-* LangGraph
+```env
+PRIMARY_MODEL=gemini-3.5-flash
+SECONDARY_MODEL=gemini-2.5-flash
+FALLBACK_MODEL=gemini-2.5-flash-lite
+
+EMBEDDING_MODEL=text-embedding-004
+```
+
+Current AI SDK:
+
+* google-genai SDK
 
 ---
 
@@ -63,14 +71,13 @@ Stores:
 
 * users
 * resumes
-* job descriptions
-* resume versions
-* match analysis
-* cover letters
-* interview questions
-* preparation plans
-* exports
-* agent executions
+* jobs
+* match_analyses
+* evaluations
+* agent_runs
+* future resume_versions
+* future cover_letters
+* future interviews
 
 ---
 
@@ -80,22 +87,25 @@ Stores:
 
 Stores:
 
+* resume embeddings
 * resume chunks
-* job description embeddings
 * semantic metadata
+* future job embeddings
 
 ---
 
 ## Browser Automation
+
+Future:
 
 * Playwright
 
 Responsibilities:
 
 * open Overleaf
-* modify LaTeX files
+* modify LaTeX
 * compile PDFs
-* download PDFs
+* download artifacts
 
 ---
 
@@ -104,6 +114,7 @@ Responsibilities:
 * Docker
 * Docker Compose
 * GitHub Actions
+* AWS EC2
 
 ---
 
@@ -121,53 +132,75 @@ We follow:
 
 ---
 
-# Layered Architecture
+# High-Level Architecture
 
-Frontend
-↓
-API Layer
-↓
-Service Layer
-↓
-Repository Layer
-↓
-Database Layer
-
-AI Workflow:
-
-Frontend
-↓
-API
-↓
-LangGraph
-↓
-AI Agents
-↓
-Tools
-↓
-Databases
+```text
+                    Frontend
+                        ↓
+                    API Layer
+                        ↓
+                  Service Layer
+                        ↓
+                  Agent Layer
+                        ↓
+               Repository Layer
+                        ↓
+                  Database Layer
+```
 
 ---
 
-# Backend Architecture
+# Current PRP Architecture
 
+```text
+Resume Upload
+        ↓
+Resume Service
+        ↓
+Resume Agent
+        ↓
+Evaluation Service
+        ↓
+PostgreSQL
+        ↓
+Qdrant
+
+
+Job Description
+        ↓
+Job Service
+        ↓
+Job Analysis Agent
+        ↓
+Evaluation Service
+        ↓
+PostgreSQL
+```
+
+---
+
+# Backend Folder Structure
+
+```text
 backend/
 
 api/
 services/
 repositories/
 agents/
-workflows/
 prompts/
 models/
 schemas/
 core/
 utils/
+tests/
+```
 
 ---
 
-# Frontend Architecture
+# Frontend Folder Structure
 
+```text
 frontend/src/
 
 app/
@@ -179,25 +212,36 @@ services/
 store/
 types/
 utils/
+```
 
 ---
 
-# Rules
+# Layer Responsibilities
+
+---
 
 ## API Layer
 
 Responsibilities:
 
-* validate requests
-* validate responses
+* request validation
+* response validation
 * authentication
 * authorization
 
-Must NOT:
+Must NEVER:
 
 * contain business logic
 * contain AI logic
-* access databases directly
+* contain SQL
+
+Example:
+
+```text
+POST /api/v1/resumes/upload
+
+POST /api/v1/jobs/analyze
+```
 
 ---
 
@@ -206,13 +250,26 @@ Must NOT:
 Responsibilities:
 
 * business logic
-* workflow coordination
-* transaction handling
+* orchestration
+* validation
+* transactions
+* evaluation triggering
 
-Must NOT:
+Must NEVER:
 
 * contain SQL
 * contain route logic
+* contain frontend logic
+
+Current services:
+
+```text
+ResumeService
+
+JobService
+
+EvaluationService
+```
 
 ---
 
@@ -220,13 +277,30 @@ Must NOT:
 
 Responsibilities:
 
-* database access
-* CRUD operations
-* query optimization
+* CRUD
+* persistence
+* database queries
 
-Must NOT:
+Must NEVER:
 
 * contain business logic
+* contain AI logic
+
+Current repositories:
+
+```text
+UserRepository
+
+ResumeRepository
+
+JobRepository
+
+MatchAnalysisRepository
+
+AgentRunRepository
+
+EvaluationRepository
+```
 
 ---
 
@@ -235,192 +309,406 @@ Must NOT:
 Responsibilities:
 
 * AI reasoning
-* tool calling
 * structured outputs
-* orchestration
+* retries
+* failover
+* validation
 
-Must NOT:
+Must NEVER:
 
-* directly access frontend
-* directly manipulate UI
+* access frontend
+* contain SQL
+* contain API routes
+
+Current agents:
+
+```text
+ResumeAgent
+
+JobAnalysisAgent
+```
+
+Future agents:
+
+```text
+MatchAnalysisAgent
+
+GapAnalysisAgent
+
+ResumeTailoringAgent
+
+CoverLetterAgent
+
+InterviewAgent
+
+PreparationAgent
+
+OverleafAgent
+```
 
 ---
 
-# Agent Architecture
+# PRP1 Architecture
 
+## Resume Intelligence Engine
+
+Input:
+
+```text
+Resume File
+```
+
+Processing:
+
+```text
+Upload
+    ↓
+Extraction
+    ↓
 Resume Agent
-↓
-JD Analysis Agent
-↓
-Match Analysis Agent
-↓
-Gap Analysis Agent
-↓
-Resume Tailoring Agent
-↓
-Overleaf Agent
-↓
-Cover Letter Agent
-↓
-Interview Agent
-↓
-Preparation Agent
-↓
-Human Approval Agent
+    ↓
+Evaluation
+    ↓
+Embeddings
+    ↓
+Persistence
+```
+
+Output:
+
+```text
+Resume Profile
++
+Embeddings
++
+Evaluation Metrics
+```
 
 ---
 
-# LangGraph Architecture
+# PRP2 Architecture
 
-START
-↓
-Resume Analysis
-↓
-Job Analysis
-↓
+## Job Intelligence Engine
+
+Input:
+
+```text
+Job URL
+or
+Job Description
+```
+
+Processing:
+
+```text
+Job Service
+        ↓
+Job Analysis Agent
+        ↓
 Match Analysis
-↓
-Gap Analysis
-↓
-Resume Tailoring
-↓
-Overleaf Workflow
-↓
-Cover Letter
-↓
-Interview Questions
-↓
-Preparation Plan
-↓
-Human Approval
-↓
-Export
-↓
-END
+        ↓
+Evaluation Service
+        ↓
+Persistence
+```
+
+Output:
+
+```text
+Match Score
+Matched Skills
+Missing Skills
+Strengths
+Weaknesses
+Recommendations
+Evaluations
+```
 
 ---
 
-# AI Design Principles
+# PRP3 Architecture
 
-Use:
+## Resume Tailoring Engine
 
-* Structured Outputs
-* Tool Calling
-* Agent Orchestration
-* Memory
-* Evaluation
-* Human-in-the-loop workflows
+Input:
 
-Avoid:
+```text
+Resume Profile
++
+Job Analysis
++
+Match Analysis
+```
 
-* free-form AI responses
-* prompt spaghetti
-* hardcoded prompts
-* agent coupling
+Processing:
 
----
+```text
+Resume Tailoring Agent
+            ↓
+ATS Optimization
+            ↓
+Resume Evaluation
+            ↓
+Resume Versioning
+            ↓
+LaTeX Generation
+            ↓
+PDF Generation
+```
 
-# Error Handling
+Output:
 
-Every layer must handle:
-
-* validation failures
-* database failures
-* AI failures
-* vector search failures
-* browser automation failures
-* external API failures
-
-Errors must:
-
-* be logged
-* be recoverable
-* provide user-friendly messages
-
----
-
-# Logging
-
-Log:
-
-* API requests
-* AI calls
-* tool calls
-* agent executions
-* browser actions
-* database transactions
-* failures
-* performance metrics
+```text
+Tailored Resume
++
+ATS Score
++
+Improved Match Score
++
+PDF
+```
 
 ---
 
-# Testing Strategy
+# AI Architecture
 
-Implement:
+ResumeForge uses:
 
-* unit tests
-* integration tests
-* API tests
-* agent tests
-* browser automation tests
-* end-to-end tests
+```text
+PRIMARY_MODEL
+        ↓
+SECONDARY_MODEL
+        ↓
+FALLBACK_MODEL
+```
+
+Example:
+
+```text
+gemini-3.5-flash
+        ↓
+gemini-2.5-flash
+        ↓
+gemini-2.5-flash-lite
+```
+
+Rules:
+
+* always try PRIMARY first
+* retry PRIMARY
+* fail over to SECONDARY
+* use FALLBACK only for recovery
+* persist model_used
 
 ---
 
-# Development Strategy
+# Gemini Schema Architecture
 
-Build incrementally.
+Separate schemas into:
 
-Never build the entire application at once.
+```text
+Gemini SDK Schemas
+            ↓
+Validation Layer
+            ↓
+Application Schemas
+```
 
-For every feature:
+Example:
 
-1. Define requirements.
-2. Define architecture.
-3. Define API.
-4. Define database schema.
-5. Define agent workflow.
-6. Define frontend components.
-7. Implement.
-8. Test.
-9. Verify.
+```text
+GeminiJobAnalysisSchema
+                ↓
+Gemini API
+                ↓
+Validation
+                ↓
+JobAnalysisResult
+```
+
+Rules:
+
+* no Optional fields
+* no Union fields
+* no nullable defaults
+* no nested Field metadata
+* no allOf schema wrappers
 
 ---
 
-# Non Functional Requirements
+# AgentRun Architecture
+
+Every AI execution creates:
+
+```json
+{
+    "agent_name": "",
+    "model_used": "",
+    "prompt_version": "",
+    "raw_llm_response": "",
+    "validation_errors": [],
+    "latency_ms": 0,
+    "retry_count": 0,
+    "status": ""
+}
+```
+
+Purpose:
+
+* observability
+* debugging
+* evaluation
+* auditability
+* reproducibility
+
+---
+
+# Evaluation Architecture
+
+```text
+AI Agent
+      ↓
+Generated Output
+      ↓
+Evaluation Service
+      ↓
+Evaluation Metrics
+      ↓
+Database
+```
+
+Current evaluations:
+
+* Resume Extraction
+* Job Analysis
+* Match Analysis
+
+Future evaluations:
+
+* Resume Tailoring
+* Cover Letter
+* Interview Questions
+* Preparation Plans
+
+---
+
+# Database Architecture
+
+Current Tables:
+
+```text
+users
+
+resumes
+
+jobs
+
+match_analyses
+
+agent_runs
+
+evaluations
+```
+
+Future Tables:
+
+```text
+resume_versions
+
+cover_letters
+
+interviews
+
+preparation_plans
+
+exports
+```
+
+---
+
+# Security Architecture
 
 Requirements:
 
-* maintainability
-* scalability
-* observability
-* extensibility
-* reliability
-* testability
-* production readiness
+* validate inputs
+* sanitize outputs
+* environment secrets
+* API key isolation
+* file validation
+* upload restrictions
+
+Never:
+
+* commit API keys
+* trust LLM outputs
+* trust uploaded files
+
+---
+
+# Observability Architecture
+
+Track:
+
+* agent execution time
+* retries
+* failures
+* model selection
+* evaluation scores
+* token usage
+* validation errors
+
+Store:
+
+```text
+AgentRun
+Evaluation
+```
+
+---
+
+# Future Architecture
+
+Future additions:
+
+* LangGraph workflows
+* Human approval workflows
+* Browser automation
+* Overleaf integration
+* Multi-agent orchestration
+* Long-term memory
+* MCP integration
 
 ---
 
 # Ultimate Goal
 
-The objective of ResumeForge AI is:
-
+```text
+Resume
+        +
 Job Description
-↓
-Resume Analysis
-↓
+                ↓
+Resume Intelligence
+                ↓
+Job Intelligence
+                ↓
 Resume Tailoring
-↓
-LaTeX Modification
-↓
-PDF Compilation
-↓
-Cover Letter Generation
-↓
+                ↓
+PDF Generation
+                ↓
+Cover Letter
+                ↓
 Interview Preparation
-↓
+                ↓
 Human Approval
-↓
+                ↓
 Export Package
+```
 
-in minutes instead of hours.
+while maintaining:
+
+* correctness
+* observability
+* evaluation
+* scalability
+* maintainability
+* production readiness

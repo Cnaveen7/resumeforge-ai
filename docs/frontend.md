@@ -1,8 +1,8 @@
 # ResumeForge AI - Frontend Architecture
 
-## Frontend Philosophy
+# Frontend Philosophy
 
-ResumeForge AI is a production-grade AI product.
+ResumeForge AI is a production-grade AI application.
 
 The frontend should NOT feel like:
 
@@ -25,8 +25,8 @@ Principles:
 * minimal
 * monochrome
 * professional
-* fast
 * AI-first
+* human-in-control
 
 ---
 
@@ -35,7 +35,7 @@ Principles:
 * React
 * TypeScript
 * Vite
-* TailwindCSS
+* TailwindCSS v4
 * shadcn/ui
 * Zustand
 * TanStack Query
@@ -45,6 +45,7 @@ Principles:
 
 # Frontend Folder Structure
 
+```text
 frontend/src/
 
 app/
@@ -57,31 +58,66 @@ store/
 types/
 utils/
 assets/
+```
+
+---
+
+# Application Architecture
+
+Current:
+
+```text
+Sidebar
+    ↓
+Page
+    ↓
+Components
+    ↓
+Services
+    ↓
+API
+```
+
+Future:
+
+```text
+Sidebar
+    ↓
+Workspace
+    ↓
+Streaming AI Components
+    ↓
+Human Approval Components
+```
 
 ---
 
 # Application Layout
 
-+------------------------------------+
+```text
++------------------------------------------------+
 
-| Sidebar                                |
-| -------------------------------------- |
-| Dashboard                              |
-| Resume                                 |
-| Job Analysis                           |
-| Match Analysis                         |
-| Resume Versions                        |
-| Cover Letters                          |
-| Interview Prep                         |
-| Preparation Plans                      |
-| Approval Queue                         |
-| Exports                                |
-| Settings                               |
-| +------------------------------------+ |
+Sidebar
 
-+------------------------------------+
-| Main Workspace                     |
-+------------------------------------+
+-------------------------------------------------
+
+Dashboard
+Resume Workspace
+Job Intelligence
+Resume Tailoring
+Cover Letters
+Interview Prep
+Preparation Plans
+Approval Queue
+Exports
+Settings
+
+-------------------------------------------------
+
+Main Workspace
+
++------------------------------------------------+
+```
 
 ---
 
@@ -92,12 +128,13 @@ Theme:
 * monochrome
 * grayscale
 * subtle shadows
-* glass effects
 * modern typography
+* soft borders
+* minimal animations
 
 ---
 
-# Colors
+# Color Palette
 
 Background:
 
@@ -151,7 +188,7 @@ Error:
 
 # Typography
 
-Use:
+Preferred fonts:
 
 * Inter
 * Geist
@@ -160,19 +197,17 @@ Use:
 Rules:
 
 * large headings
-* comfortable spacing
+* generous spacing
 * readable paragraphs
 * minimal clutter
 
 ---
 
-# Page 1
+# Dashboard
 
-## Dashboard
+## Purpose
 
-Purpose:
-
-Provide a complete overview.
+Provide a complete project overview.
 
 ---
 
@@ -180,10 +215,11 @@ Display:
 
 ### Statistics
 
-* resumes analyzed
-* jobs analyzed
-* tailored resumes
-* exported packages
+* total resumes
+* total jobs
+* total analyses
+* total tailored resumes
+* total exports
 
 ---
 
@@ -191,8 +227,9 @@ Display:
 
 Show:
 
-* recent jobs
-* recent resume versions
+* recent resumes
+* recent job analyses
+* recent tailored resumes
 * recent exports
 
 ---
@@ -202,23 +239,20 @@ Show:
 Display:
 
 ```text
-Resume Agent          ✓
-JD Agent              ✓
-Match Agent           ✓
-Tailoring Agent       ✓
-Overleaf Agent        ✓
-Interview Agent       ✓
+Resume Agent           ✓
+Job Analysis Agent     ✓
+Resume Tailoring       ✓
+Cover Letter           ✓
+Interview Agent        ✓
 ```
 
 ---
 
-# Page 2
+# PRP1 — Resume Workspace
 
-## Resume Page
+## Purpose
 
-Purpose:
-
-Manage resumes.
+Manage candidate resumes.
 
 ---
 
@@ -226,125 +260,258 @@ Features:
 
 * upload resume
 * activate resume
-* preview resume
-* edit resume metadata
+* list resumes
+* preview profile
 
 ---
 
 Display:
 
+* candidate type
+* seniority
 * experience
 * skills
 * projects
 * education
 * certifications
+* strengths
+* weaknesses
+* career summary
 
 ---
 
-# Page 3
+Display evaluations:
 
-## Job Analysis Page
-
-Purpose:
-
-Analyze jobs.
+* completeness
+* extraction quality
+* embedding status
 
 ---
 
-Input:
+# PRP2 — Job Intelligence
 
-* job URL
-* raw job description
+## Purpose
 
----
-
-Display:
-
-* company
-* title
-* responsibilities
-* skills
-* requirements
-* ATS keywords
+Analyze jobs and compare candidates.
 
 ---
 
-# Page 4
+Inputs:
 
-## Match Analysis Page
-
-Purpose:
-
-Compare resume against job.
+* Job URL
+* Job Description
 
 ---
 
-Display:
+Validation:
 
-### Match Score
-
-Example:
+Enable Analyze only if:
 
 ```text
-85%
+active resume exists
+        AND
+(
+URL exists
+OR
+description > 50 chars
+)
 ```
 
 ---
 
 Display:
 
-* strengths
-* weaknesses
-* missing skills
-* missing keywords
-* ATS score
+### Job Metadata
+
+* title
+* company
+* location
+* technologies
+* experience requirements
+
+---
+
+### Match Score
+
+Example:
+
+```text
+87%
+```
+
+---
+
+### Matched Skills
+
+```text
+React
+FastAPI
+Docker
+Redis
+```
+
+---
+
+### Missing Skills
+
+```text
+Kubernetes
+Terraform
+AWS
+```
+
+---
+
+### Strengths
+
+* item list
+
+---
+
+### Weaknesses
+
+* item list
+
+---
+
+### Recommendations
+
+* item list
+
+---
+
+### Evaluations
+
+Display:
+
+* parsing accuracy
+* skill extraction
+* confidence
+* recommendation quality
+* latency
+
+---
+
+### Recent Analyses
+
+Display history:
+
+```text
+Google
+Amazon
+Microsoft
+Meta
+```
+
+---
+
+# PRP3 — Resume Tailoring
+
+## Purpose
+
+Generate ATS-optimized resumes.
+
+---
+
+Inputs:
+
+* Resume
+* Job Analysis
+* Match Analysis
 
 ---
 
 Display:
 
-Charts:
+## Original Resume
 
-* radar chart
-* skill distribution
-* keyword coverage
+Show:
+
+* summary
+* skills
+* experience
+* projects
+
+---
+
+## Tailored Resume
+
+Show:
+
+* optimized summary
+* optimized skills
+* optimized experience
+* optimized projects
 
 ---
 
-# Page 5
-
-## Resume Versions Page
-
-Purpose:
-
-View resume changes.
-
----
+## Resume Diff
 
 Display:
 
-Original Resume
-
+```text
+OLD
 ↓
 
-Tailored Resume
+NEW
+```
 
----
+Highlight:
 
-Features:
-
-* side-by-side diff
 * added keywords
-* removed keywords
-* ATS improvement
+* reordered experience
+* ATS improvements
 
 ---
 
-# Page 6
+## ATS Dashboard
 
-## Cover Letter Page
+Display:
 
-Purpose:
+### Before
+
+```text
+67
+```
+
+### After
+
+```text
+89
+```
+
+### Improvement
+
+```text
++22
+```
+
+---
+
+## Keyword Coverage
+
+Display:
+
+```text
+required
+vs
+present
+```
+
+---
+
+## Remaining Skill Gaps
+
+Display:
+
+* missing skills
+* missing experience
+
+---
+
+# PRP4 — Cover Letters
+
+## Purpose
 
 Review generated cover letters.
 
@@ -354,25 +521,28 @@ Display:
 
 * generated letter
 * highlighted sections
-* editable content
+* company references
+* candidate references
 
 ---
 
 Actions:
 
-* edit
-* regenerate
-* approve
+```text
+Edit
+
+Regenerate
+
+Approve
+```
 
 ---
 
-# Page 7
+# PRP5 — Interview Preparation
 
-## Interview Preparation Page
+## Purpose
 
-Purpose:
-
-Review interview preparation.
+Prepare candidates.
 
 ---
 
@@ -381,8 +551,8 @@ Display:
 ### Technical Questions
 
 * Python
-* React
 * FastAPI
+* React
 * AI
 
 ---
@@ -390,28 +560,20 @@ Display:
 ### Behavioral Questions
 
 * leadership
-* communication
 * ownership
+* communication
 
 ---
 
-### System Design Questions
+### Company Questions
 
-* HLD
-* scalability
-* databases
-
----
-
-# Page 8
-
-## Preparation Plan Page
-
-Purpose:
-
-Generate study plans.
+* domain
+* products
+* competitors
 
 ---
+
+# Preparation Plans
 
 Display:
 
@@ -421,35 +583,33 @@ Display:
 
 ### 7 Day Plan
 
----
-
-Display:
+Include:
 
 * topics
-* priority
-* duration
+* priorities
+* difficulty
 * resources
+* duration
 
 ---
 
-# Page 9
+# Human Approval Queue
 
-## Human Approval Queue
+## Purpose
 
-Purpose:
-
-Keep the human in control.
+Keep humans in control.
 
 ---
 
 Display:
 
-* match score
+* match analysis
 * tailored resume
+* ATS score
 * PDF preview
 * cover letter
 * interview questions
-* preparation plan
+* preparation plans
 
 ---
 
@@ -465,19 +625,15 @@ Reject
 
 ---
 
-# Page 10
+# Export Center
 
-## Export Center
-
-Purpose:
+## Purpose
 
 Download application package.
 
 ---
 
 Display:
-
-Files:
 
 * resume.pdf
 * cover_letter.pdf
@@ -499,23 +655,15 @@ Delete
 
 ---
 
-# Page 11
+# Settings
 
-## Settings
+Configure:
 
-Purpose:
-
-Configure ResumeForge.
-
----
-
-Settings:
-
-* preferred resume template
+* resume template
 * ATS optimization
 * AI model
-* interview difficulty
 * export format
+* interview difficulty
 * theme
 
 ---
@@ -529,12 +677,13 @@ Use:
 Store:
 
 * user
-* resume
-* job
-* analysis
-* interview
+* active_resume
+* jobs
+* analyses
+* tailored_resumes
+* interviews
 * exports
-* agent status
+* agent_status
 
 ---
 
@@ -546,21 +695,23 @@ Use:
 
 Cache:
 
-* API responses
-* analysis results
+* resumes
+* jobs
+* analyses
+* evaluations
 * exports
 * history
 
 ---
 
-# Streaming
+# Streaming UI
 
 Support:
 
-* AI progress updates
-* agent execution status
-* resume generation
-* PDF compilation
+* agent execution
+* AI generation
+* ATS evaluation
+* PDF generation
 
 Example:
 
@@ -580,10 +731,10 @@ Waiting...
 
 # Loading States
 
-Always provide:
+Always show:
 
-* skeleton loaders
-* progress indicators
+* skeletons
+* progress bars
 * streaming status
 
 Never show:
@@ -598,7 +749,7 @@ Loading...
 
 Display:
 
-* human readable errors
+* human-readable errors
 * retry actions
 * recovery suggestions
 
@@ -619,66 +770,73 @@ Requirements:
 
 Always:
 
-✓ simple
-
 ✓ minimal
 
-✓ fast
-
 ✓ monochrome
+
+✓ fast
 
 ✓ AI-first
 
 ✓ human-in-control
 
+✓ production-grade
+
 Never:
 
-✗ bootstrap admin panels
+✗ bootstrap dashboards
 
-✗ rainbow dashboards
-
-✗ cluttered cards
+✗ rainbow charts
 
 ✗ excessive animations
 
-✗ flashy gradients
+✗ cluttered cards
+
+✗ tutorial UI
+
+---
+
+# Future UI Architecture
+
+Current:
+
+```text
+Service-based orchestration
+```
+
+Future:
+
+```text
+LangGraph workflow visualizations
+```
+
+Possible additions:
+
+* workflow graph viewer
+* checkpoint viewer
+* agent trace viewer
+* human approval timeline
 
 ---
 
 # Ultimate User Experience
 
+```text
 Resume
-+
+        +
 Job Description
-↓
+                ↓
 AI Analysis
-↓
+                ↓
 Resume Tailoring
-↓
-PDF Generation
-↓
+                ↓
+Cover Letter
+                ↓
 Interview Preparation
-↓
+                ↓
 Human Approval
-↓
+                ↓
 Export Package
+```
 
-in a single, clean workspace.
-
----
-
-## Job Intelligence Page
-
-### Inputs
-
-- Job URL
-- Job Description
-
-### Outputs
-
-- Match Score
-- Matched Skills
-- Missing Skills
-- Strengths
-- Weaknesses
-- Recommendations
+inside a single clean workspace.

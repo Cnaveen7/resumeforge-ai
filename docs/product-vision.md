@@ -2,7 +2,7 @@
 
 ## Tagline
 
-AI Resume Tailoring & Interview Preparation Agent
+AI Resume Tailoring & Interview Preparation Platform
 
 ---
 
@@ -12,6 +12,7 @@ Job seekers spend a significant amount of time manually tailoring resumes and pr
 
 The current workflow is repetitive and inefficient:
 
+```text
 Find Job
 ↓
 Open Job Description
@@ -39,6 +40,7 @@ Prepare Interview Questions
 Create Study Plan
 ↓
 Apply
+```
 
 This process is:
 
@@ -61,16 +63,17 @@ The user provides:
 
 The AI system automatically:
 
+* analyzes the resume
 * analyzes the job description
-* analyzes the user's resume
-* calculates the match score
-* identifies missing skills
+* calculates match scores
+* identifies skill gaps
 * tailors the resume
-* modifies the LaTeX resume
-* compiles the PDF
-* generates a cover letter
+* optimizes ATS compatibility
+* generates LaTeX resumes
+* compiles PDFs
+* generates cover letters
 * generates interview questions
-* generates a preparation plan
+* generates preparation plans
 * asks for human approval
 * exports the final application package
 
@@ -78,29 +81,37 @@ The AI system automatically:
 
 # Product Workflow
 
+```text
+Resume Upload
+        +
 Job URL / Job Description
-↓
-Job Analysis Agent
-↓
-Resume Analysis Agent
-↓
-Match Analysis Agent
-↓
-Gap Analysis Agent
-↓
-Resume Tailoring Agent
-↓
-Overleaf Agent
-↓
-Cover Letter Agent
-↓
-Interview Agent
-↓
-Preparation Agent
-↓
+                ↓
+Resume Intelligence
+                ↓
+Job Intelligence
+                ↓
+Match Analysis
+                ↓
+Gap Analysis
+                ↓
+Resume Tailoring
+                ↓
+Resume Evaluation
+                ↓
+LaTeX Generation
+                ↓
+PDF Generation
+                ↓
+Cover Letter
+                ↓
+Interview Preparation
+                ↓
+Preparation Plan
+                ↓
 Human Approval
-↓
+                ↓
 Export Package
+```
 
 ---
 
@@ -124,9 +135,11 @@ The goals of ResumeForge AI are:
 * Reduce resume tailoring time from hours to minutes.
 * Increase ATS compatibility.
 * Improve interview preparation.
-* Improve job application quality.
+* Improve application quality.
 * Automate repetitive workflows.
 * Keep humans in control.
+* Preserve factual correctness.
+* Build a production-grade AI application workflow.
 
 ---
 
@@ -134,12 +147,13 @@ The goals of ResumeForge AI are:
 
 ResumeForge AI is NOT:
 
-* A chatbot.
-* A PDF question answering system.
-* A generic RAG application.
-* An autonomous job application bot.
-* A resume builder.
-* A LinkedIn scraper.
+* a chatbot
+* a generic RAG application
+* a PDF question-answering system
+* a resume builder
+* a LinkedIn scraper
+* an autonomous job application bot
+* a fake portfolio project
 
 ---
 
@@ -148,45 +162,271 @@ ResumeForge AI is NOT:
 ResumeForge AI combines:
 
 * Resume Intelligence
+* Job Intelligence
+* Resume Tailoring
+* ATS Optimization
 * Agentic AI
-* LangGraph
-* Browser Automation
 * Human Approval
-* Interview Preparation
+* Structured Outputs
 * AI Evaluation
-* Production-grade architecture
+* Browser Automation
+* Production-grade Architecture
 
 into a single workflow.
 
 ---
 
-# Success Criteria
-
-A successful workflow should:
-
-* Accept a resume.
-* Accept a job description.
-* Produce a tailored resume.
-* Produce a compiled PDF.
-* Produce a cover letter.
-* Produce interview questions.
-* Produce a preparation plan.
-* Allow human review.
-* Export the final application package.
+# Product Roadmap
 
 ---
 
-## Phase 2 — Job Intelligence Engine
+## PRP1 — Resume Intelligence Engine ✅
 
 ### Objective
 
-Analyze job descriptions and compare them against the candidate's resume profile.
+Understand the candidate.
 
 ### Features
 
-- Job URL ingestion
-- Job description parsing
-- Resume-job matching
-- Skill gap analysis
-- Match score calculation
-- Recommendation generation
+* Resume upload
+* PDF parsing
+* DOCX parsing
+* Resume extraction
+* Resume embeddings
+* Resume evaluation
+* Resume profile generation
+* Resume dashboard
+
+### Output
+
+```text
+Candidate Profile
++
+Resume Embeddings
++
+Evaluation Metrics
+```
+
+---
+
+## PRP2 — Job Intelligence Engine ✅
+
+### Objective
+
+Understand the job and compare it against the candidate.
+
+### Features
+
+* Job URL ingestion
+* Job description parsing
+* Job analysis
+* Resume-job matching
+* Match score generation
+* Skill gap analysis
+* Recommendation generation
+* Job evaluation
+
+### Output
+
+```text
+Job Analysis
++
+Match Analysis
++
+Recommendations
++
+Evaluation Metrics
+```
+
+---
+
+## PRP3 — Resume Tailoring Engine 🚧
+
+### Objective
+
+Generate ATS-optimized resumes without hallucinating information.
+
+### Features
+
+* Resume tailoring
+* ATS optimization
+* Professional summary rewriting
+* Experience optimization
+* Project optimization
+* Skill optimization
+* Match score improvement
+* Resume evaluation
+* Resume versioning
+* LaTeX generation
+* PDF generation
+
+### Rules
+
+ResumeForge AI MUST NEVER invent:
+
+* companies
+* projects
+* technologies
+* certifications
+* years of experience
+* work experience
+
+ResumeForge AI MAY:
+
+* rewrite
+* reorder
+* summarize
+* optimize
+* emphasize
+
+existing candidate information.
+
+### Output
+
+```text
+Tailored Resume
++
+ATS Score
++
+Improved Match Score
++
+LaTeX Source
++
+Compiled PDF
+```
+
+---
+
+## PRP4 — Cover Letter Engine
+
+### Features
+
+* Personalized cover letters
+* Company-specific motivation
+* Experience alignment
+* Skills alignment
+
+---
+
+## PRP5 — Interview Preparation Engine
+
+### Features
+
+* Technical questions
+* Behavioral questions
+* Company questions
+* Weakness analysis
+* Preparation roadmap
+
+---
+
+## PRP6 — Export Engine
+
+### Features
+
+* PDF export
+* DOCX export
+* LaTeX export
+* Application package export
+
+---
+
+# Technology Strategy
+
+---
+
+## Frontend
+
+* React
+* TypeScript
+* Vite
+* Tailwind CSS
+* Zustand
+* TanStack Query
+
+---
+
+## Backend
+
+* Python 3.9
+* FastAPI
+* SQLAlchemy
+* Alembic
+* Pydantic
+
+---
+
+## AI
+
+```env
+PRIMARY_MODEL=gemini-3.5-flash
+SECONDARY_MODEL=gemini-2.5-flash
+FALLBACK_MODEL=gemini-2.5-flash-lite
+
+EMBEDDING_MODEL=text-embedding-004
+```
+
+---
+
+## Databases
+
+* PostgreSQL
+* Qdrant
+
+---
+
+## Infrastructure
+
+* Docker
+* Docker Compose
+* GitHub Actions
+* AWS EC2
+
+---
+
+# Success Criteria
+
+A successful ResumeForge workflow should:
+
+Input:
+
+* Resume
+* Job Description
+
+Output:
+
+* Match Score
+* Tailored Resume
+* ATS Evaluation
+* Compiled PDF
+* Cover Letter
+* Interview Questions
+* Preparation Plan
+* Export Package
+
+while:
+
+* preserving factual correctness
+* supporting human approval
+* maintaining observability
+* remaining production ready
+
+---
+
+# Ultimate Goal
+
+Transform:
+
+```text
+Resume
++
+Job Description
+```
+
+into:
+
+```text
+Complete Application Package
+```
+
+in minutes instead of hours.

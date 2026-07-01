@@ -1,67 +1,142 @@
-# ResumeForge AI - LangGraph Workflow
+# ResumeForge AI - Future LangGraph Architecture
 
-## Why LangGraph?
+# Important Note
 
-ResumeForge AI is a multi-agent system.
+ResumeForge AI DOES NOT currently use LangGraph.
 
-A simple sequential Python script would quickly become difficult to maintain because of:
+Current implementation uses:
 
-* multiple agents
-* branching logic
-* retries
-* human approval
-* state persistence
-* error recovery
-* future memory support
+```text
+Service Layer
+        ↓
+Specialized Agents
+        ↓
+Repositories
+        ↓
+Databases
+```
 
-LangGraph provides:
+Current orchestration:
 
-* state management
-* orchestration
-* branching
-* interrupts
-* retries
-* persistence
-* human-in-the-loop workflows
+* ResumeService
+* JobService
+* EvaluationService
+* Future ResumeTailoringService
 
 ---
 
-# High Level Workflow
+# Why This Document Exists
 
-START
-↓
-Resume Analysis Agent
-↓
-Job Description Agent
-↓
+This document describes the future orchestration architecture once ResumeForge evolves into a large multi-agent system.
+
+LangGraph will be introduced when:
+
+* multiple agents collaborate
+* branching increases
+* retries become complex
+* checkpoints become necessary
+* human approval workflows expand
+
+---
+
+# Current Architecture
+
+```text
+Frontend
+        ↓
+API
+        ↓
+Services
+        ↓
+Agents
+        ↓
+Repositories
+        ↓
+Databases
+```
+
+Example:
+
+```text
+Resume Upload
+        ↓
+ResumeService
+        ↓
+ResumeAgent
+        ↓
+EvaluationService
+        ↓
+Persistence
+```
+
+Example:
+
+```text
+Job Input
+        ↓
+JobService
+        ↓
+JobAnalysisAgent
+        ↓
+EvaluationService
+        ↓
+Persistence
+```
+
+---
+
+# Future LangGraph Architecture
+
+Future architecture:
+
+```text
+Frontend
+        ↓
+API
+        ↓
+LangGraph Workflow
+        ↓
+Specialized Agents
+        ↓
+Repositories
+        ↓
+Databases
+```
+
+---
+
+# Future Agent Graph
+
+```text
+Resume Agent
+        ↓
+Job Analysis Agent
+        ↓
 Match Analysis Agent
-↓
+        ↓
 Gap Analysis Agent
-↓
+        ↓
 Resume Tailoring Agent
-↓
-Overleaf Agent
-↓
+        ↓
 Cover Letter Agent
-↓
+        ↓
 Interview Agent
-↓
+        ↓
 Preparation Agent
-↓
-Human Approval
-↓
+        ↓
+Human Approval Agent
+        ↓
 Export Agent
-↓
-END
+```
 
 ---
 
-# State Definition
+# Future Workflow State
 
-The workflow state contains:
+Every node will receive:
 
 ```python
-class ResumeForgeState(TypedDict):
+class WorkflowState(TypedDict):
 
     user_id: str
 
@@ -71,7 +146,7 @@ class ResumeForgeState(TypedDict):
 
     resume_profile: dict
 
-    job_description: dict
+    job_analysis: dict
 
     match_analysis: dict
 
@@ -79,9 +154,7 @@ class ResumeForgeState(TypedDict):
 
     tailored_resume: dict
 
-    generated_pdf: str
-
-    cover_letter: str
+    cover_letter: dict
 
     interview_questions: dict
 
@@ -89,458 +162,372 @@ class ResumeForgeState(TypedDict):
 
     approval_status: bool
 
-    export_path: str
-
-    errors: list
+    metadata: dict
 ```
 
 ---
 
-# Node 1
+# Future Workflow Nodes
 
-## Resume Analysis Agent
+---
+
+## Resume Node
 
 Input:
 
-* uploaded resume
+```text
+Resume File
+```
 
 Output:
 
-* structured resume profile
-
-Updates:
-
 ```text
-state.resume_profile
+Resume Profile
 ```
 
 ---
 
-# Node 2
-
-## Job Description Agent
+## Job Analysis Node
 
 Input:
 
-* job URL
-* job description
+```text
+Job URL
+or
+Job Description
+```
 
 Output:
 
-* parsed job information
-
-Updates:
-
 ```text
-state.job_description
+Job Analysis
 ```
 
 ---
 
-# Node 3
-
-## Match Analysis Agent
+## Match Analysis Node
 
 Input:
 
-* resume profile
-* job description
+```text
+Resume Profile
++
+Job Analysis
+```
 
 Output:
 
-* match score
-* strengths
-* weaknesses
-
-Updates:
-
 ```text
-state.match_analysis
+Match Analysis
 ```
 
 ---
 
-# Node 4
-
-## Gap Analysis Agent
+## Gap Analysis Node
 
 Input:
 
-* resume profile
-* job description
+```text
+Match Analysis
+```
 
 Output:
 
-* missing skills
-* missing keywords
-* missing experience
-
-Updates:
-
 ```text
-state.gap_analysis
+Skill Gaps
 ```
 
 ---
 
-# Node 5
-
-## Resume Tailoring Agent
+## Resume Tailoring Node
 
 Input:
 
-* resume
-* match analysis
-* gap analysis
+```text
+Resume
++
+Job
++
+Match Analysis
+```
 
 Output:
 
-* tailored resume
-
-Updates:
-
 ```text
-state.tailored_resume
+Tailored Resume
 ```
 
 ---
 
-# Node 6
-
-## Overleaf Agent
+## Cover Letter Node
 
 Input:
 
-* tailored resume
+```text
+Resume
++
+Job
+```
 
 Output:
 
-* compiled PDF
-
-Updates:
-
 ```text
-state.generated_pdf
+Cover Letter
 ```
 
 ---
 
-# Node 7
-
-## Cover Letter Agent
+## Interview Node
 
 Input:
 
-* resume
-* job description
+```text
+Resume
++
+Job
+```
 
 Output:
 
-* cover letter
-
-Updates:
-
 ```text
-state.cover_letter
+Interview Questions
 ```
 
 ---
 
-# Node 8
-
-## Interview Agent
+## Preparation Node
 
 Input:
 
-* resume
-* job description
+```text
+Interview Questions
++
+Skill Gaps
+```
 
 Output:
 
-* interview questions
-
-Updates:
-
 ```text
-state.interview_questions
+Preparation Plan
 ```
 
 ---
-
-# Node 9
-
-## Preparation Agent
-
-Input:
-
-* interview questions
-* missing skills
-
-Output:
-
-* preparation plan
-
-Updates:
-
-```text
-state.preparation_plan
-```
-
----
-
-# Node 10
 
 ## Human Approval Node
 
 Input:
 
-* generated artifacts
-
-Displays:
-
-* tailored resume
-* PDF
-* cover letter
-* interview questions
-* preparation plan
-
-Actions:
-
-* approve
-* edit
-* reject
-
-Updates:
-
 ```text
-state.approval_status
+Generated Artifacts
 ```
-
----
-
-# Node 11
-
-## Export Agent
-
-Input:
-
-* approved artifacts
 
 Output:
 
-* export package
-
-Updates:
-
 ```text
-state.export_path
+Approved
+Rejected
+Edited
 ```
 
 ---
 
-# Workflow Diagram
+## Export Node
 
-START
-↓
-Resume Analysis
-↓
-Job Analysis
-↓
-Match Analysis
-↓
-Gap Analysis
-↓
-Resume Tailoring
-↓
-Overleaf
-↓
-Cover Letter
-↓
-Interview Questions
-↓
-Preparation Plan
-↓
-Human Approval
-↓
-Export
-↓
-END
-
----
-
-# Conditional Edges
-
-## Match Score Branching
-
-If:
+Input:
 
 ```text
-match_score < 60
+Approved Artifacts
 ```
 
-then:
+Output:
 
 ```text
-skip resume tailoring
-```
-
-and show:
-
-```text
-low match warning
+Application Package
 ```
 
 ---
 
-If:
+# Future Branching Flow
+
+Example:
 
 ```text
-match_score >= 60
-```
-
-then:
-
-```text
-continue workflow
-```
-
----
-
-# Human Approval Branch
-
-Approve:
-
-```text
-Human Approval
-        ↓
-Export
-```
-
----
-
-Reject:
-
-```text
-Human Approval
-        ↓
-Revision Queue
+                    Match Analysis
+                            ↓
+                 +----------+----------+
+                 ↓                     ↓
+          Resume Tailoring      Cover Letter
+                 ↓                     ↓
+                 +----------+----------+
+                            ↓
+                    Interview Agent
+                            ↓
+                   Preparation Agent
+                            ↓
+                    Human Approval
+                            ↓
+                         Export
 ```
 
 ---
 
-Edit:
+# Future Checkpoints
 
-```text
-Human Approval
-        ↓
-Resume Tailoring
-```
+LangGraph checkpoints will support:
 
----
-
-# Retry Strategy
-
-If agent execution fails:
-
-```text
-retry_count < 3
-```
-
-Retry:
-
-* AI generation
-* vector retrieval
-* browser automation
-* PDF compilation
-
----
-
-# Persistence
-
-Store:
-
-* workflow state
-* agent executions
-* outputs
-* errors
-* evaluation metrics
-
-in PostgreSQL.
-
----
-
-# Observability
-
-Track:
-
-* agent execution time
-* token usage
 * retries
-* failures
-* approval decisions
-* evaluation scores
+* resumability
+* auditing
+* observability
+* human intervention
+
+Example:
+
+```text
+Resume Analysis
+        ✓
+
+Job Analysis
+        ✓
+
+Match Analysis
+        ✓
+
+Resume Tailoring
+        ✗
+
+Resume From Checkpoint
+```
 
 ---
 
-# Future Extensions
+# Future Human-In-The-Loop
 
-Future LangGraph features:
+Humans can:
 
-* long-term memory
-* MCP
-* browser agents
-* multi-agent collaboration
-* human feedback learning
-* autonomous resume optimization
+```text
+Approve
 
----
+Reject
 
-# Design Principles
+Edit
 
-Always:
+Retry
+```
 
-✓ Use structured outputs
-
-✓ Maintain state
-
-✓ Support branching
-
-✓ Support retries
-
-✓ Support interrupts
-
-✓ Support human approval
-
-✓ Support evaluation
-
-Never:
-
-✗ Use one giant agent
-
-✗ Use one giant prompt
-
-✗ Use free-form state
-
-✗ Couple agents tightly
+at any checkpoint.
 
 ---
 
-# Ultimate Goal
+# Future Memory
 
-Resume
-+
-Job Description
-↓
-LangGraph Multi-Agent Workflow
-↓
-Tailored Resume
-+
-PDF
-+
-Cover Letter
-+
-Interview Preparation
-↓
-Human Approval
-↓
-Export Package
+Possible memory layers:
+
+* short-term workflow memory
+* long-term user memory
+* interview history
+* resume history
+* application history
+
+---
+
+# Future Observability
+
+Every node execution records:
+
+* model_used
+* prompt_version
+* raw_llm_response
+* validation_errors
+* retry_count
+* execution_time_ms
+* token_usage
+
+---
+
+# Future Failure Handling
+
+Strategies:
+
+* retries
+* fallback models
+* checkpoint recovery
+* human escalation
+
+---
+
+# Future Multi-Agent Architecture
+
+```text
+Resume Agent
+        ↓
+Job Agent
+        ↓
+Match Agent
+        ↓
+Tailoring Agent
+        ↓
+Cover Letter Agent
+        ↓
+Interview Agent
+        ↓
+Human Approval Agent
+        ↓
+Export Agent
+```
+
+---
+
+# When We Introduce LangGraph
+
+LangGraph will only be introduced when:
+
+✓ branching workflows become complex
+
+✓ multiple agents collaborate
+
+✓ checkpointing is required
+
+✓ human approval increases
+
+✓ service orchestration becomes difficult to maintain
+
+---
+
+# Current Status
+
+```text
+PRP1
+✓ Service Orchestration
+
+PRP2
+✓ Service Orchestration
+
+PRP3
+✓ Service Orchestration
+
+PRP4
+Future Evaluation
+
+PRP5
+Future Evaluation
+
+LangGraph
+❌ Not Implemented Yet
+```
+
+---
+
+# Design Principle
+
+Current:
+
+```text
+Keep architecture simple.
+```
+
+Future:
+
+```text
+Introduce LangGraph only when complexity demands it.
+```
