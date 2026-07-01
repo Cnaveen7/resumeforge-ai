@@ -12,4 +12,12 @@ class ResumeVersion(Base):
     tailored_resume = Column(JSON, nullable=False) # Stores the TailoredResumeSchema JSON
     ats_score = Column(Integer, nullable=False)
     keyword_coverage = Column(Float, nullable=False)
+    latex_source = Column(String, nullable=True)
+    compiled_pdf_path = Column(String, nullable=True)
+    export_status = Column(String, nullable=True, default="PENDING")
+    latex_compilation_error = Column(String, nullable=True)
+    pdf_file_size = Column(Integer, nullable=True)
+    pdf_page_count = Column(Integer, nullable=True)
+    template_name = Column(String, nullable=True)
+    template_version = Column(String, nullable=True)
     created_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)

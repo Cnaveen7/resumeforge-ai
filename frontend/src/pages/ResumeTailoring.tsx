@@ -13,7 +13,11 @@ import {
   AlertTriangle,
   RotateCcw,
   CheckCircle2,
-  ListFilter
+  ListFilter,
+  Loader2,
+  Download,
+  Eye,
+  RefreshCw
 } from "lucide-react";
 
 const API_BASE = "http://localhost:8000/api/v1";
@@ -66,6 +70,14 @@ interface ResumeVersion {
   tailored_resume: TailoredResume;
   ats_score: number;
   keyword_coverage: number;
+  latex_source?: string;
+  compiled_pdf_path?: string;
+  export_status?: string;
+  latex_compilation_error?: string;
+  pdf_file_size?: number;
+  pdf_page_count?: number;
+  template_name?: string;
+  template_version?: string;
   created_at: string;
 }
 
@@ -198,8 +210,29 @@ export default function ResumeTailoring() {
       return res.json();
     },
     onSuccess: (data) => {
-      setFeedbackMsg({ type: "success", text: `Rolled back to Version ${data.tailored_resume.version_number || "target"}. Created Version ${data.version_number}!` });
       queryClient.invalidateQueries({ queryKey: ["tailoredVersions"] });
+    }
+  });
+
+  // 8. Export PDF/LaTeX Mutation
+  const exportMutation = useMutation({
+    mutationFn: async (versionId: string) => {
+      const res = await fetch(`${API_BASE}/tailor/versions/${versionId}/export`, {
+        method: "POST",
+      });
+      if (!res.ok) {
+        const err = await res.json();
+        throw new Error(err.detail || "Export compilation failed.");
+      }
+      return res.json();
+    },
+    onSuccess: (data) => {
+      queryClient.setQueryData(["versionDetail", data.id], data);
+      refetchVersions();
+      setFeedbackMsg({ type: "success", text: "Successfully generated final resume and compiled PDF!" });
+    },
+    onError: (err: any) => {
+      setFeedbackMsg({ type: "error", text: err.message || "Compilation failed." });
     }
   });
 
@@ -531,38 +564,152 @@ export default function ResumeTailoring() {
                   Regenerate Resume
                 </button>
                 <button
-                  onClick={() => setFeedbackMsg({ type: "success", text: "Successfully generated the final resume package. See the LaTeX/PDF preview placeholders below." })}
-                  className="flex items-center gap-1.5 px-4 py-1.5 bg-primary text-background hover:opacity-90 text-xs rounded font-semibold"
+                  onClick={() => {
+                    if (selectedVersionId) {
+                      exportMutation.mutate(selectedVersionId);
+                    }
+                  }}
+                  disabled={exportMutation.isPending || !selectedVersionId}
+                  className="flex items-center gap-1.5 px-4 py-1.5 bg-primary text-background hover:opacity-90 text-xs rounded font-semibold disabled:opacity-50"
                 >
-                  <Check size={12} />
-                  Generate Final Resume
+                  {exportMutation.isPending ? (
+                    <Loader2 size={12} className="animate-spin" />
+                  ) : (
+                    <Check size={12} />
+                  )}
+                  {exportMutation.isPending ? "Generating..." : "Generate Final Resume"}
                 </button>
               </div>
             </div>
 
-            {/* PDF Export Placeholder Section */}
-            <div className="bg-surface border border-dashed border-zinc-800 rounded p-6 text-center space-y-4">
-              <div className="space-y-1">
-                <h3 className="text-sm font-semibold text-zinc-300">PDF Export (Coming in PRP3.5)</h3>
-                <p className="text-xs text-secondary-text max-w-md mx-auto">
-                  The upcoming PRP3.5 Resume Export Engine will compile, preview, and package PDF and LaTeX exports.
-                </p>
+            {/* Live PDF Export & Preview Workspace */}
+            {selectedVersion && (
+              <div className="bg-surface border border-border rounded p-6 space-y-6">
+                <div className="flex items-center justify-between border-b border-border pb-4">
+                  <div>
+                    <h3 className="text-sm font-semibold text-primary">PDF & LaTeX Export Center</h3>
+                    <p className="text-xs text-secondary-text mt-0.5">
+                      Template: <span className="text-primary font-medium">{selectedVersion.template_name || "ResumeForge Standard"}</span> (v{selectedVersion.template_version || "1.0"})
+                    </p>
+                  </div>
+                  
+                  {selectedVersion.export_status === "COMPLETED" && (
+                    <span className="text-[10px] text-emerald-400 bg-emerald-950/40 border border-emerald-900 px-2 py-0.5 rounded font-medium flex items-center gap-1">
+                      <CheckCircle2 size={10} /> Export Ready
+                    </span>
+                  )}
+                  {selectedVersion.export_status === "FAILED" && (
+                    <span className="text-[10px] text-rose-400 bg-rose-950/40 border border-rose-900 px-2 py-0.5 rounded font-medium flex items-center gap-1">
+                      <AlertTriangle size={10} /> Compile Failed
+                    </span>
+                  )}
+                  {(!selectedVersion.export_status || selectedVersion.export_status === "PENDING") && (
+                    <span className="text-[10px] text-zinc-400 bg-zinc-900 border border-zinc-800 px-2 py-0.5 rounded font-medium">
+                      Not Generated
+                    </span>
+                  )}
+                  {(selectedVersion.export_status === "GENERATING_LATEX" || selectedVersion.export_status === "COMPILING_PDF") && (
+                    <span className="text-[10px] text-amber-400 bg-amber-950/40 border border-amber-900 px-2 py-0.5 rounded font-medium flex items-center gap-1">
+                      <Loader2 className="animate-spin" size={10} /> {selectedVersion.export_status === "GENERATING_LATEX" ? "Generating LaTeX..." : "Compiling PDF..."}
+                    </span>
+                  )}
+                </div>
+
+                {/* Compilation Status & Logs */}
+                {selectedVersion.export_status === "FAILED" && selectedVersion.latex_compilation_error && (
+                  <div className="bg-rose-950/20 border border-rose-900/50 rounded p-4 space-y-2">
+                    <div className="flex items-center gap-2 text-rose-400 text-xs font-semibold">
+                      <AlertTriangle size={14} />
+                      LaTeX Compilation Failed
+                    </div>
+                    <pre className="text-[10px] text-rose-300 font-mono overflow-auto max-h-32 bg-black/40 p-2 rounded whitespace-pre-wrap">
+                      {selectedVersion.latex_compilation_error}
+                    </pre>
+                  </div>
+                )}
+
+                {/* Preview / Action Display */}
+                {selectedVersion.export_status === "COMPLETED" && (
+                  <div className="space-y-4">
+                    <div className="flex items-center justify-between text-xs text-secondary-text">
+                      <span>Size: {(selectedVersion.pdf_file_size ? (selectedVersion.pdf_file_size / 1024).toFixed(1) : "0")} KB</span>
+                      <span>Pages: {selectedVersion.pdf_page_count || 1} page(s)</span>
+                    </div>
+                    
+                    {/* Embedded PDF Preview */}
+                    <div className="border border-border rounded overflow-hidden bg-black/20 h-[600px] relative">
+                      <iframe
+                        src={`${API_BASE}/tailor/versions/${selectedVersion.id}/download/pdf#toolbar=0`}
+                        className="w-full h-full border-0"
+                        title="Resume PDF Preview"
+                      />
+                    </div>
+                  </div>
+                )}
+
+                {/* Loading / Empty States */}
+                {exportMutation.isPending && (
+                  <div className="h-[250px] border border-border border-dashed rounded flex flex-col items-center justify-center space-y-3">
+                    <Loader2 className="animate-spin text-primary" size={24} />
+                    <span className="text-xs text-secondary-text">
+                      Generating LaTeX and compiling to PDF layout...
+                    </span>
+                  </div>
+                )}
+
+                {(!selectedVersion.export_status || selectedVersion.export_status === "PENDING") && !exportMutation.isPending && (
+                  <div className="h-[180px] border border-border border-dashed rounded flex flex-col items-center justify-center p-6 text-center space-y-3">
+                    <FileText className="text-zinc-600" size={28} />
+                    <div className="space-y-1">
+                      <span className="text-xs font-medium text-primary block">Final Resume Package Not Generated</span>
+                      <span className="text-[10px] text-secondary-text max-w-xs block">
+                        Compile the tailored resume content into a production-ready PDF layout.
+                      </span>
+                    </div>
+                    <button
+                      onClick={() => exportMutation.mutate(selectedVersion.id)}
+                      className="px-4 py-1.5 bg-primary text-background hover:opacity-90 text-xs font-semibold rounded"
+                    >
+                      Generate Final Resume
+                    </button>
+                  </div>
+                )}
+
+                {/* Export Controls */}
+                <div className="flex gap-3 justify-end border-t border-border pt-4">
+                  {selectedVersion.export_status === "FAILED" && selectedVersion.latex_source && (
+                    <a
+                      href={`${API_BASE}/tailor/versions/${selectedVersion.id}/download/latex`}
+                      className="flex items-center gap-1.5 px-3 py-1.5 bg-zinc-900 border border-border hover:bg-zinc-800 text-xs text-primary rounded"
+                      download
+                    >
+                      <Download size={12} />
+                      Download LaTeX
+                    </a>
+                  )}
+                  {selectedVersion.export_status === "COMPLETED" && (
+                    <>
+                      <a
+                        href={`${API_BASE}/tailor/versions/${selectedVersion.id}/download/latex`}
+                        className="flex items-center gap-1.5 px-3 py-1.5 bg-zinc-900 border border-border hover:bg-zinc-800 text-xs text-primary rounded"
+                        download
+                      >
+                        <Download size={12} />
+                        Download LaTeX
+                      </a>
+                      <a
+                        href={`${API_BASE}/tailor/versions/${selectedVersion.id}/download/pdf`}
+                        className="flex items-center gap-1.5 px-3.5 py-1.5 bg-primary text-background hover:opacity-95 text-xs font-semibold rounded"
+                        download
+                      >
+                        <Download size={12} />
+                        Download PDF
+                      </a>
+                    </>
+                  )}
+                </div>
               </div>
-              <div className="flex justify-center gap-3">
-                <button
-                  disabled
-                  className="px-3.5 py-1.5 bg-zinc-950 border border-zinc-800 text-zinc-600 rounded text-xs font-medium cursor-not-allowed"
-                >
-                  Download PDF (Future)
-                </button>
-                <button
-                  disabled
-                  className="px-3.5 py-1.5 bg-zinc-950 border border-zinc-800 text-zinc-600 rounded text-xs font-medium cursor-not-allowed"
-                >
-                  Download LaTeX (Future)
-                </button>
-              </div>
-            </div>
+            )}
 
             {/* Editing mode */}
             {isEditing && editingResume && (

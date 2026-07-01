@@ -1,4 +1,6 @@
+import os
 from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session
 from typing import List, Dict, Any
 from pydantic import BaseModel
@@ -7,6 +9,7 @@ from backend.core.database import get_db
 from backend.api.deps import get_current_user_id
 from backend.schemas.resume_version import ResumeVersionOut
 from backend.services.resume_tailoring_service import resume_tailoring_service
+from backend.services.resume_export_service import resume_export_service
 from backend.repositories.resume_version import resume_version_repository
 from backend.core.logger import get_logger
 
@@ -106,3 +109,69 @@ async def rollback_version(
     except Exception as e:
         logger.exception(f"Failed to rollback version: {str(e)}")
         raise HTTPException(status_code=500, detail="Internal server error")
+
+@router.post("/versions/{id}/export", response_model=ResumeVersionOut)
+async def export_resume_version(
+    id: str,
+    db: Session = Depends(get_db),
+    user_id: str = Depends(get_current_user_id)
+):
+    """
+    Generates LaTeX and compiles PDF for a tailored resume version.
+    """
+    try:
+        version = await resume_export_service.generate_export(db, user_id, id)
+        return version
+    except ValueError as e:
+        logger.error(f"Validation or compilation error in export: {str(e)}")
+        raise HTTPException(status_code=400, detail=str(e))
+    except Exception as e:
+        logger.exception(f"Unexpected error in export API: {str(e)}")
+        raise HTTPException(status_code=500, detail="Internal export engine error")
+
+@router.get("/versions/{id}/download/pdf")
+async def download_pdf(
+    id: str,
+    db: Session = Depends(get_db),
+    user_id: str = Depends(get_current_user_id)
+):
+    """
+    Downloads the compiled PDF for a tailored resume version.
+    """
+    version = resume_version_repository.get(db, id=id)
+    if not version or not version.compiled_pdf_path:
+        raise HTTPException(status_code=404, detail="PDF not found or not compiled yet.")
+    
+    if not os.path.exists(version.compiled_pdf_path):
+         raise HTTPException(status_code=404, detail="Compiled PDF file does not exist on disk.")
+
+    return FileResponse(
+        path=version.compiled_pdf_path,
+        media_type="application/pdf",
+        filename=f"tailored_resume_v{version.version_number}.pdf"
+    )
+
+@router.get("/versions/{id}/download/latex")
+async def download_latex(
+    id: str,
+    db: Session = Depends(get_db),
+    user_id: str = Depends(get_current_user_id)
+):
+    """
+    Downloads the generated LaTeX source for a tailored resume version.
+    """
+    import tempfile
+    version = resume_version_repository.get(db, id=id)
+    if not version or not version.latex_source:
+        raise HTTPException(status_code=404, detail="LaTeX source not found or not generated yet.")
+
+    # Write to a temporary file to serve via FileResponse
+    with tempfile.NamedTemporaryFile(suffix=".tex", delete=False, mode="w", encoding="utf-8") as tmp:
+        tmp.write(version.latex_source)
+        tmp_path = tmp.name
+
+    return FileResponse(
+        path=tmp_path,
+        media_type="application/x-latex",
+        filename=f"tailored_resume_v{version.version_number}.tex"
+    )

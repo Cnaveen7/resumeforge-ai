@@ -24,6 +24,9 @@ class TailoredResumeSchemaGemini(BaseModel):
     ats_keywords: List[str] = Field(description="List of ATS keywords added or optimized in this tailored resume")
     recruiter_optimizations: List[str] = Field(description="Optimizations done specifically for recruiter readability and impact")
 
+class LatexGenerationGeminiSchema(BaseModel):
+    latex_code: str = Field(description="The complete, compile-ready LaTeX code for the resume")
+
 # ==========================================
 # Internal Application schemas
 # ==========================================
@@ -34,6 +37,14 @@ class ResumeVersionBase(BaseModel):
     tailored_resume: Dict[str, Any]
     ats_score: int
     keyword_coverage: float
+    latex_source: Optional[str] = None
+    compiled_pdf_path: Optional[str] = None
+    export_status: Optional[str] = "PENDING"
+    latex_compilation_error: Optional[str] = None
+    pdf_file_size: Optional[int] = None
+    pdf_page_count: Optional[int] = None
+    template_name: Optional[str] = None
+    template_version: Optional[str] = None
 
 class ResumeVersionCreate(BaseModel):
     resume_id: str
@@ -41,6 +52,14 @@ class ResumeVersionCreate(BaseModel):
     tailored_resume: Dict[str, Any]
     ats_score: int
     keyword_coverage: float
+    latex_source: Optional[str] = None
+    compiled_pdf_path: Optional[str] = None
+    export_status: Optional[str] = "PENDING"
+    latex_compilation_error: Optional[str] = None
+    pdf_file_size: Optional[int] = None
+    pdf_page_count: Optional[int] = None
+    template_name: Optional[str] = None
+    template_version: Optional[str] = None
 
 class ResumeVersionOut(ResumeVersionBase):
     id: str

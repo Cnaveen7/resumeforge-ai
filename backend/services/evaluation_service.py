@@ -649,6 +649,68 @@ class EvaluationService:
 
         return results
 
+    async def evaluate_latex_export(
+        self,
+        db: Session,
+        agent_run_id: str,
+        latex_code: str,
+        compilation_successful: bool,
+        compilation_errors: str = None
+    ) -> dict:
+        """
+        Runs automated evaluation for LaTeX export syntax correctness and completeness.
+        """
+        results = {}
+
+        # 1. Syntax Correctness
+        syntax_score = 100.0 if compilation_successful else 0.0
+        eval_syntax = Evaluation(
+            id=str(uuid.uuid4()),
+            agent_run_id=agent_run_id,
+            metric_name="syntax_correctness",
+            metric_score=syntax_score,
+            metric_details={
+                "compilation_successful": compilation_successful,
+                "errors": compilation_errors
+            }
+        )
+        db.add(eval_syntax)
+        results["syntax_correctness"] = {
+            "score": syntax_score,
+            "details": {
+                "compilation_successful": compilation_successful,
+                "errors": compilation_errors
+            }
+        }
+
+        # 2. Completeness (check section keywords in LaTeX)
+        required_sections = ["Professional Summary", "Technical Skills", "Professional Experience", "Projects"]
+        found_sections = {}
+        found_count = 0
+        for section in required_sections:
+            is_present = section.lower() in latex_code.lower()
+            found_sections[section] = "found" if is_present else "missing"
+            if is_present:
+                found_count += 1
+        
+        completeness_score = float((found_count / len(required_sections)) * 100.0)
+        eval_complete = Evaluation(
+            id=str(uuid.uuid4()),
+            agent_run_id=agent_run_id,
+            metric_name="completeness",
+            metric_score=completeness_score,
+            metric_details=found_sections
+        )
+        db.add(eval_complete)
+        db.commit()
+
+        results["completeness"] = {
+            "score": completeness_score,
+            "details": found_sections
+        }
+
+        return results
+
     def _client_init(self):
         self._client = None
 
